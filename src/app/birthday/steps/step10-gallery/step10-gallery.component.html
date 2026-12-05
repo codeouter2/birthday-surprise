@@ -1,0 +1,95 @@
+<div class="step-container finale-screen">
+  <!-- Celebratory Ambient Glows & Drifting Confetti/Hearts -->
+  <div class="finale-ambient-bg" aria-hidden="true">
+    <span class="finale-orb fo-1"></span>
+    <span class="finale-orb fo-2"></span>
+    <span class="finale-orb fo-3"></span>
+
+    <span class="finale-float ff-1">🎂</span>
+    <span class="finale-float ff-2">💖</span>
+    <span class="finale-float ff-3">✨</span>
+    <span class="finale-float ff-4">🌸</span>
+    <span class="finale-float ff-5">🥂</span>
+    <span class="finale-float ff-6">💕</span>
+  </div>
+
+  <!-- Finale Keepsake Card -->
+  <div class="card-container final-card">
+    <div class="card-badge">{{ config?.badgeText }}</div>
+    <h2 class="finale-heading">{{ config?.heading }}</h2>
+    <p class="final-letter-text">{{ config?.letterBody }}</p>
+
+    <div
+      class="gallery-cta-box"
+      *ngIf="meta?.features?.enableGallery !== false && config?.galleryPhotos?.length > 0">
+      <div class="cta-divider" aria-hidden="true"><span>✨</span></div>
+      <p class="cta-subtitle">{{ config?.ctaSubtitle }}</p>
+      <button type="button" class="btn-common btn-gallery-trigger" (click)="openModal()">
+        <span class="btn-icon">📸</span>
+        <span>{{ config?.galleryButtonText }}</span>
+      </button>
+    </div>
+
+    <div class="signoff-section">
+      <p class="signoff-text">{{ config?.signoffText }}</p>
+      <div class="signature">
+        <span class="signature-prefix">{{ config?.signaturePrefix }}</span>
+        <strong class="signature-name">{{ meta?.senderName }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FULL MEMORY GALLERY MODAL -->
+<div class="modal-backdrop" *ngIf="isModalOpen" (click)="closeModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="header-title">
+        <h3>{{ meta?.cityRouteTitle }}</h3>
+        <p>Memory {{ currentIndex + 1 }} of {{ config?.galleryPhotos?.length }} ✨</p>
+      </div>
+      <button type="button" class="btn-close-modal" (click)="closeModal()" aria-label="Close gallery">
+        ✕
+      </button>
+    </div>
+
+    <audio #galleryAudio [src]="gallerySongUrl" loop preload="auto"></audio>
+
+    <div class="modal-body single-photo-body">
+      <button type="button" class="nav-btn prev-btn" (click)="prevPhoto()" aria-label="Previous photo">
+        ❮
+      </button>
+
+      <div class="polaroid-card single-polaroid" *ngIf="config?.galleryPhotos?.length > 0">
+        <div class="washi-tape" aria-hidden="true"></div>
+        <div class="photo-frame real-modal-frame">
+          <img
+            [src]="config.galleryPhotos[currentIndex].url"
+            [alt]="config.galleryPhotos[currentIndex].caption" />
+        </div>
+        <div class="polaroid-caption">
+          <span>{{ config.galleryPhotos[currentIndex].caption }}</span>
+          <span class="heart-icon">💖</span>
+        </div>
+      </div>
+
+      <button type="button" class="nav-btn next-btn" (click)="nextPhoto()" aria-label="Next photo">
+        ❯
+      </button>
+    </div>
+
+    <div class="modal-footer">
+      <div class="dots-indicator">
+        <span
+          *ngFor="let photo of config?.galleryPhotos; let i = index"
+          class="dot"
+          [class.active]="i === currentIndex"
+          (click)="currentIndex = i">
+        </span>
+      </div>
+      <button type="button" class="btn-modal-done" (click)="closeModal()">
+        {{ config?.closeGalleryButtonText }}
+      </button>
+    </div>
+  </div>
+</div>

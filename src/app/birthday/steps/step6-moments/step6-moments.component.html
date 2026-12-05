@@ -1,0 +1,89 @@
+<div class="screen-overlay memory-screen">
+  <!-- Colorful Ambient Orbs & Floating Hearts -->
+  <div class="memory-ambient-bg" aria-hidden="true">
+    <span class="mem-orb mo-1"></span>
+    <span class="mem-orb mo-2"></span>
+    <span class="mem-orb mo-3"></span>
+  </div>
+
+  <div class="floating-hearts" aria-hidden="true">
+    <span>💖</span>
+    <span>✨</span>
+    <span>🌸</span>
+    <span>💕</span>
+    <span>🦋</span>
+    <span>💗</span>
+  </div>
+
+  <div class="card-container memory-card">
+    <div class="gallery-badge">📸 SPECIAL MOMENTS GALLERY 📸</div>
+    <h2 class="memory-title">{{ config?.title }}</h2>
+    <p class="memory-subtitle">{{ config?.subtitle }}</p>
+
+    <div class="polaroid-wrapper" *ngIf="photos.length > 0">
+      <div
+        class="polaroid-frame clickable"
+        [class.photo-animate]="isAnimating"
+        [style.borderTop]="'4px solid ' + activeAccent"
+        (click)="nextPhoto()"
+        title="Tap photo for next memory">
+        <div class="real-photo-stage">
+          <img
+            [src]="photos[currentPhotoIndex].url"
+            [alt]="photos[currentPhotoIndex].caption"
+            class="polaroid-img real-picture-fit" />
+          <span
+            class="moment-pill"
+            [style.backgroundColor]="activeAccent">
+            {{ photos[currentPhotoIndex].tag || ('Memory #' + (currentPhotoIndex + 1)) }}
+          </span>
+        </div>
+        <p class="polaroid-caption">{{ photos[currentPhotoIndex].caption }}</p>
+      </div>
+
+      <!-- Interactive Gallery Controls -->
+      <div class="gallery-controls" *ngIf="photos.length > 1">
+        <button type="button" class="gal-btn" (click)="prevPhoto()">← Prev</button>
+        <div class="photo-counter-badge">
+          {{ currentPhotoIndex + 1 }} of {{ photos.length }} ✨
+        </div>
+        <button type="button" class="gal-btn" (click)="nextPhoto()">Next →</button>
+      </div>
+
+      <!-- Thumbnail Filmstrip -->
+      <div class="gallery-strip" *ngIf="photos.length > 1">
+        <button
+          type="button"
+          class="thumb-chip"
+          *ngFor="let p of photos; let idx = index"
+          [class.is-active]="idx === currentPhotoIndex"
+          [style.borderColor]="idx === currentPhotoIndex ? getAccentFor(idx) : 'rgba(255, 0, 85, 0.2)'"
+          [style.boxShadow]="idx === currentPhotoIndex ? '0 0 0 3px ' + getAccentFor(idx) + '33' : 'none'"
+          (click)="selectPhoto(idx)"
+          [attr.aria-label]="'View memory ' + (idx + 1)">
+          <img [src]="p.url" [alt]="p.caption" class="thumb-img" />
+        </button>
+
+        <button
+          type="button"
+          class="slideshow-toggle-btn"
+          [class.playing]="isAutoPlaying"
+          (click)="toggleSlideshow()">
+          {{ isAutoPlaying ? '⏸ Pause' : '▶ Auto' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="sweet-notes-box">
+      <p class="sweet-line" [innerHTML]="config?.sweetNoteHtml"></p>
+    </div>
+
+    <div class="final-tag">{{ config?.finalTag }}</div>
+
+    <div style="margin-top: 16px;">
+      <button type="button" class="btn-common action-btn colorful-gallery-btn" (click)="next.emit()">
+        {{ config?.nextButtonText }}
+      </button>
+    </div>
+  </div>
+</div>

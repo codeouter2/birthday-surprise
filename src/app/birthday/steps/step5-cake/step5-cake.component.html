@@ -1,0 +1,123 @@
+<div class="screen-overlay cake-screen" [class.celebrate-bg]="isCandleBlown">
+  <!-- Festive Celebration Backdrop -->
+  <div class="cake-ambient-bg" aria-hidden="true">
+    <span class="cake-glow cg-1"></span>
+    <span class="cake-glow cg-2"></span>
+
+    <span class="cake-sparkle csk-1">🕯️</span>
+    <span class="cake-sparkle csk-2">✨</span>
+    <span class="cake-sparkle csk-3">🎂</span>
+    <span class="cake-sparkle csk-4">💖</span>
+    <span class="cake-sparkle csk-5">✨</span>
+    <span class="cake-sparkle csk-6">🎉</span>
+  </div>
+
+  <!-- Confetti Shower When Candle Is Blown Out -->
+  <div class="celebration-confetti-layer" *ngIf="isCandleBlown" aria-hidden="true">
+    <span class="c-strip cs-1"></span>
+    <span class="c-strip cs-2"></span>
+    <span class="c-strip cs-3"></span>
+    <span class="c-strip cs-4"></span>
+    <span class="c-strip cs-5"></span>
+    <span class="c-strip cs-6"></span>
+    <span class="c-strip cs-7"></span>
+    <span class="c-strip cs-8"></span>
+  </div>
+
+  <div class="patake-flash" *ngIf="isCandleBlown"></div>
+
+  <div class="card-container cake-card" [class.is-celebrating]="isCandleBlown">
+    <div class="cake-badge">
+      {{ isCandleBlown ? '🎶 HAPPY BIRTHDAY TO YOU! 🎶' : '🎂 BIRTHDAY WISH MOMENT 🎂' }}
+    </div>
+
+    <h2 class="cake-title" *ngIf="!isCandleBlown">{{ config?.title }}</h2>
+    <p class="cake-subtitle" *ngIf="!isCandleBlown">{{ config?.subtitle }}</p>
+
+    <div class="cake-container" (click)="onCakeTap()" title="Tap the cake to blow out the candle & play Happy Birthday!">
+      <svg viewBox="0 0 320 300" class="cake-svg">
+        <defs>
+          <linearGradient id="cakeLayer" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f8a5c2" />
+            <stop offset="100%" stop-color="#ff7675" />
+          </linearGradient>
+          <linearGradient id="glazeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ff0055" />
+            <stop offset="100%" stop-color="#d60046" />
+          </linearGradient>
+        </defs>
+
+        <!-- Cake Plate -->
+        <ellipse cx="160" cy="256" rx="125" ry="18" fill="#ffffff" stroke="#e0e0e0" stroke-width="2" />
+
+        <!-- Bottom Tier -->
+        <path
+          d="M 60,180 L 60,230 C 60,252 260,252 260,230 L 260,180 Z"
+          fill="url(#cakeLayer)"
+          stroke="#6d1b29"
+          stroke-width="2" />
+        <ellipse cx="160" cy="180" rx="100" ry="22" fill="#fff5f7" stroke="#6d1b29" stroke-width="2" />
+        <path
+          d="M 60,180 Q 75,210 90,185 Q 105,215 125,188 Q 145,220 160,188 Q 178,218 195,185 Q 215,212 230,183 Q 248,208 260,180 C 260,195 60,195 60,180 Z"
+          fill="url(#glazeGrad)" />
+
+        <!-- Top Tier -->
+        <path
+          d="M 90,120 L 90,165 C 90,182 230,182 230,165 L 230,120 Z"
+          fill="url(#cakeLayer)"
+          stroke="#6d1b29"
+          stroke-width="2" />
+        <ellipse cx="160" cy="120" rx="70" ry="16" fill="#ffffff" stroke="#6d1b29" stroke-width="2" />
+        <path
+          d="M 90,120 Q 102,145 115,124 Q 130,148 145,125 Q 160,150 175,123 Q 190,146 205,122 Q 218,142 230,120 C 230,135 90,135 90,120 Z"
+          fill="url(#glazeGrad)" />
+
+        <!-- Cute Sprinkles on Cake -->
+        <circle cx="108" cy="150" r="3" fill="#ffd166" />
+        <circle cx="142" cy="156" r="3" fill="#ffffff" />
+        <circle cx="184" cy="154" r="3" fill="#ffd166" />
+        <circle cx="212" cy="147" r="3" fill="#ffffff" />
+        <circle cx="86"  cy="214" r="3.5" fill="#ffd166" />
+        <circle cx="128" cy="222" r="3.5" fill="#ffffff" />
+        <circle cx="174" cy="224" r="3.5" fill="#ffd166" />
+        <circle cx="224" cy="216" r="3.5" fill="#ffffff" />
+
+        <!-- Candle -->
+        <rect x="154" y="60" width="12" height="52" rx="3" fill="#74b9ff" stroke="#6d1b29" stroke-width="1.5" />
+        <line x1="160" y1="50" x2="160" y2="60" stroke="#2c3e50" stroke-width="2.5" />
+
+        <!-- Flame -->
+        <g id="candle-flame" [class.extinguished]="isCandleBlown">
+          <circle cx="160" cy="36" r="22" fill="#ffd32a" opacity="0.35" class="flame-glow" />
+          <path
+            d="M 160,18 C 150,32 150,45 160,50 C 170,45 170,32 160,18 Z"
+            fill="#ff9f1a"
+            class="flame-anim" />
+          <path d="M 160,28 C 155,36 155,44 160,47 C 165,44 165,36 160,28 Z" fill="#fff200" />
+        </g>
+
+        <!-- Smoke When Blown -->
+        <g id="candle-smoke" *ngIf="isCandleBlown">
+          <path
+            d="M 160,45 Q 150,30 158,15 Q 166,0 154,-15"
+            fill="none"
+            stroke="#d1d8e0"
+            stroke-width="3"
+            class="smoke-anim" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="celebration-msg pop-in" *ngIf="isCandleBlown">
+      <div class="song-banner">🎵 Happy Birthday To You 🎵</div>
+      <h1 class="grand-wish">{{ config?.celebrationTitle }}</h1>
+      <p class="grand-subtext">{{ config?.celebrationSubtext }}</p>
+      <p class="sub-quote">{{ config?.celebrationQuote }}</p>
+      <div style="margin-top: 20px;">
+        <button type="button" class="btn-common action-btn" (click)="next.emit()">
+          {{ config?.nextButtonText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,123 @@
+<div class="screen-overlay greeting-screen">
+  <!-- DISTINCT STEP 2 BACKGROUND: CONFETTI STRIPS, RISING HEARTS & STARDUST -->
+  <div class="greeting-ambient-bg" aria-hidden="true">
+    <span class="party-glow pg-1"></span>
+    <span class="party-glow pg-2"></span>
+
+    <!-- Confetti pieces drifting across the screen -->
+    <span class="confetti-piece cp-1"></span>
+    <span class="confetti-piece cp-2"></span>
+    <span class="confetti-piece cp-3"></span>
+    <span class="confetti-piece cp-4"></span>
+    <span class="confetti-piece cp-5"></span>
+    <span class="confetti-piece cp-6"></span>
+    <span class="confetti-piece cp-7"></span>
+    <span class="confetti-piece cp-8"></span>
+
+    <!-- Rising celebration hearts & stars -->
+    <span class="rise-item ri-1">💖</span>
+    <span class="rise-item ri-2">✨</span>
+    <span class="rise-item ri-3">💕</span>
+    <span class="rise-item ri-4">🎉</span>
+    <span class="rise-item ri-5">💖</span>
+    <span class="rise-item ri-6">✨</span>
+  </div>
+
+  <div class="card-container step2-card">
+    <div class="birthday-ribbon">🎉 SPECIAL BIRTHDAY EDITION 🎉</div>
+
+    <div class="birthday-header">
+      <span class="birthday-greeting">{{ config.greetingText }}</span>
+      <h1 class="birthday-name-styled">
+        <span class="first-name">{{ config.displayFirstName }}</span>
+        <span class="last-name">{{ config.displaySecondLine }}</span>
+      </h1>
+      <div class="decorative-line">
+        <span class="line-sparkle">✨</span>
+        <span class="line-heart">💖</span>
+        <span class="line-sparkle">✨</span>
+      </div>
+    </div>
+
+    <!-- Animated Celebration Illustration -->
+    <div class="illustration-wrapper">
+      <svg viewBox="0 0 300 215" width="100%" height="100%" class="greeting-svg">
+        <defs>
+          <radialGradient id="sceneGlow" cx="50%" cy="55%" r="55%">
+            <stop offset="0%" stop-color="#ffe3ec" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="#fff8fa" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <ellipse cx="150" cy="122" rx="125" ry="82" fill="url(#sceneGlow)" />
+
+        <!-- Party Bunting Flags -->
+        <path d="M 22,28 Q 150,48 278,28" fill="none" stroke="#5c3a42" stroke-width="1.5" />
+        <polygon class="bunting-flag bf-1" points="32,29 46,45 60,32" fill="#ff758f" />
+        <polygon class="bunting-flag bf-2" points="72,34 86,49 100,36" fill="#ffd166" />
+        <polygon class="bunting-flag bf-3" points="112,37 126,51 140,38" fill="#55efc4" />
+        <polygon class="bunting-flag bf-4" points="152,38 166,51 180,37" fill="#74b9ff" />
+        <polygon class="bunting-flag bf-5" points="192,36 206,49 220,34" fill="#c77dff" />
+        <polygon class="bunting-flag bf-6" points="232,32 246,45 260,29" fill="#ff9f1c" />
+
+        <!-- Floating Heart Above Cake -->
+        <path
+          class="floating-top-heart"
+          d="M 150,24 C 145,17 136,21 150,34 C 164,21 155,17 150,24 Z"
+          fill="#ff0055" />
+
+        <!-- Brown Bear -->
+        <g id="brown-bear" class="buddy-bob-left">
+          <ellipse cx="95" cy="72" rx="11" ry="11" fill="#c48a57" stroke="#2b1e22" stroke-width="1.5" />
+          <ellipse cx="145" cy="72" rx="11" ry="11" fill="#c48a57" stroke="#2b1e22" stroke-width="1.5" />
+          <polygon points="120,48 110,69 130,69" fill="#ff758f" stroke="#2b1e22" stroke-width="1.5" />
+          <circle cx="120" cy="96" r="30" fill="#dcb084" stroke="#2b1e22" stroke-width="2" />
+          <circle cx="113" cy="98" r="2.4" fill="#2b1e22" />
+          <circle cx="127" cy="98" r="2.4" fill="#2b1e22" />
+          <ellipse cx="106" cy="103" rx="4.5" ry="2.5" fill="#ff9ebb" opacity="0.65" />
+          <ellipse cx="134" cy="103" rx="4.5" ry="2.5" fill="#ff9ebb" opacity="0.65" />
+          <ellipse cx="120" cy="103" rx="3" ry="2" fill="#2b1e22" />
+          <path d="M 99,120 Q 92,162 120,162 Q 138,162 141,120 Z" fill="#dcb084" stroke="#2b1e22" stroke-width="2" />
+        </g>
+
+        <!-- Cute Panda -->
+        <g id="panda" class="buddy-bob-right">
+          <ellipse cx="165" cy="72" rx="10" ry="10" fill="#2b1e22" />
+          <ellipse cx="215" cy="72" rx="10" ry="10" fill="#2b1e22" />
+          <polygon points="190,48 180,69 200,69" fill="#74b9ff" stroke="#2b1e22" stroke-width="1.5" />
+          <circle cx="190" cy="96" r="30" fill="#ffffff" stroke="#2b1e22" stroke-width="2" />
+          <ellipse cx="180" cy="98" rx="4" ry="5" fill="#2b1e22" />
+          <ellipse cx="200" cy="98" rx="4" ry="5" fill="#2b1e22" />
+          <ellipse cx="173" cy="104" rx="4.5" ry="2.5" fill="#ff9ebb" opacity="0.6" />
+          <ellipse cx="207" cy="104" rx="4.5" ry="2.5" fill="#ff9ebb" opacity="0.6" />
+          <path d="M 186,104 Q 190,108 194,104" fill="none" stroke="#2b1e22" stroke-width="2" stroke-linecap="round" />
+          <path d="M 169,120 Q 162,162 190,162 Q 208,162 211,120 Z" fill="#ffffff" stroke="#2b1e22" stroke-width="2" />
+        </g>
+
+        <!-- Birthday Cake with Flickering Flame -->
+        <g id="cake" transform="translate(128, 114)">
+          <ellipse cx="22" cy="56" rx="34" ry="6" fill="#e6e6e6" stroke="#2b1e22" stroke-width="1.5" />
+          <path d="M -8,34 L -8,50 C -8,56 52,56 52,50 L 52,34 Z" fill="#f8a5c2" stroke="#2b1e22" stroke-width="1.5" />
+          <path d="M 0,17 L 0,34 C 0,39 44,39 44,34 L 44,17 Z" fill="#ff6b8b" stroke="#2b1e22" stroke-width="1.5" />
+          <rect x="20" y="2" width="4" height="12" rx="1.5" fill="#74b9ff" stroke="#2b1e22" stroke-width="1" />
+          <path class="candle-flame" d="M 22,-4 C 26,-1 26,3 22,5 C 18,3 18,-1 22,-4 Z" fill="#ffd166" />
+        </g>
+      </svg>
+    </div>
+
+    <p class="question-text">{{ config.questionText }}</p>
+
+    <div class="btn-group">
+      <button type="button" class="btn-yes" (click)="accepted.emit()">
+        {{ config.yesButtonText }}
+      </button>
+      <button
+        type="button"
+        class="btn-no"
+        (mouseover)="moveNoBtn($event)"
+        (touchstart)="moveNoBtn($event)">
+        {{ config.noButtonText }}
+      </button>
+    </div>
+  </div>
+</div>

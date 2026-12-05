@@ -1,0 +1,261 @@
+.balloon-step-screen {
+  position: relative;
+  min-height: 100vh;
+  padding: 20px 16px;
+  overflow: hidden;
+  background: linear-gradient(165deg, #e8f4ff 0%, #f5eeff 52%, #fff1f6 100%);
+}
+
+/* Soft Background Atmosphere */
+.sky-backdrop-decor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(55px);
+  opacity: 0.55;
+}
+
+.bo-1 {
+  width: 340px;
+  height: 340px;
+  top: 6%;
+  left: 6%;
+  background: rgba(125, 211, 252, 0.45);
+}
+
+.bo-2 {
+  width: 360px;
+  height: 360px;
+  bottom: 6%;
+  right: 6%;
+  background: rgba(216, 180, 254, 0.45);
+}
+
+.bg-cloud {
+  position: absolute;
+  font-size: 2.5rem;
+  opacity: 0.5;
+  animation: cloudFloat 16s ease-in-out infinite alternate;
+}
+
+.bc-1 { top: 10%; left: 10%; }
+.bc-2 { top: 20%; right: 10%; animation-delay: -7s; }
+
+@keyframes cloudFloat {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(24px); }
+}
+
+.bg-sparkle {
+  position: absolute;
+  font-size: 1.2rem;
+  animation: sparklePulse 2.6s ease-in-out infinite;
+}
+
+.bs-1 { top: 18%; left: 24%; animation-delay: 0s; }
+.bs-2 { bottom: 18%; right: 24%; animation-delay: -1.3s; }
+
+@keyframes sparklePulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Big Balloons With Threads Rising From Bottom */
+.rising-balloons-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+
+.rising-balloon-btn {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform, bottom;
+  outline: none;
+  transition: filter 0.18s ease;
+}
+
+.rising-balloon-btn:hover {
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.18)) brightness(1.05);
+}
+
+.big-balloon-svg {
+  width: 132px;
+  height: 225px;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgba(76, 29, 149, 0.16));
+}
+
+/* Compact & Attractive Centered Card */
+.balloon-card {
+  position: relative;
+  z-index: 2;
+  max-width: 500px;
+  width: 100%;
+  padding: 28px 24px 30px;
+  border-radius: 28px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.96) 0%, rgba(253, 248, 255, 0.96) 60%, rgba(255, 242, 248, 0.96) 100%);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(233, 213, 255, 0.95);
+  box-shadow:
+    0 20px 44px rgba(107, 33, 168, 0.14),
+    0 0 0 6px rgba(255, 255, 255, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  animation: cardPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.balloon-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #ff4d8d, #a855f7, #38bdf8, #f59e0b);
+}
+
+@keyframes cardPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.balloon-title {
+  font-family: 'Caveat', cursive;
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.05;
+  background: linear-gradient(135deg, #6b21a8 0%, #db2777 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+
+.balloon-subtitle {
+  color: #6b5b7b;
+  font-size: 0.88rem;
+  margin: 0 auto;
+  max-width: 380px;
+}
+
+.balloon-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin: 20px 0 14px;
+}
+
+.waiting-slot {
+  background: rgba(250, 245, 255, 0.85);
+  border: 1.5px dashed #d8b4fe;
+  border-radius: 16px;
+  padding: 14px 12px;
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #7e22ce;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.waiting-slot:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.slot-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.35);
+}
+
+.popped-card {
+  background: linear-gradient(155deg, #ffffff 0%, #fff7fb 100%);
+  border: 2px solid #ffd6e0;
+  border-radius: 16px;
+  padding: 13px 12px;
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(219, 39, 119, 0.08);
+}
+
+.popped-sparkles {
+  font-size: 0.82rem;
+  margin-bottom: 2px;
+}
+
+.popped-word {
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 3px;
+}
+
+.popped-desc {
+  font-size: 0.82rem;
+  color: #555;
+  line-height: 1.35;
+}
+
+.next-btn-container {
+  margin-top: 16px;
+}
+
+@media (max-width: 560px) {
+  .balloon-card {
+    max-width: 100%;
+    padding: 22px 16px 24px;
+    border-radius: 24px;
+  }
+
+  .balloon-title {
+    font-size: 2.35rem;
+  }
+
+  .balloon-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 16px 0 12px;
+  }
+
+  .waiting-slot,
+  .popped-card {
+    min-height: 82px;
+    padding: 11px 10px;
+  }
+
+  .big-balloon-svg {
+    width: 108px;
+    height: 185px;
+  }
+}

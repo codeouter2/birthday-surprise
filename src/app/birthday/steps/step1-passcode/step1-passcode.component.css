@@ -1,0 +1,377 @@
+.vault-screen {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 20% 20%, #ffe6ef 0%, #fbe4eb 55%, #f7d6e3 100%);
+}
+
+/* ==========================================
+   ANIMATED AMBIENT BACKGROUND LAYER
+   ========================================== */
+.vault-ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+/* Soft Floating Bokeh Orbs */
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.45;
+  animation: orbFloat 9s ease-in-out infinite;
+}
+
+.orb-1 {
+  width: 240px;
+  height: 240px;
+  top: 8%;
+  left: 10%;
+  background: rgba(255, 133, 161, 0.38);
+  animation-delay: 0s;
+}
+
+.orb-2 {
+  width: 280px;
+  height: 280px;
+  bottom: 8%;
+  right: 8%;
+  background: rgba(255, 182, 193, 0.45);
+  animation-delay: -3s;
+}
+
+.orb-3 {
+  width: 190px;
+  height: 190px;
+  top: 55%;
+  left: 18%;
+  background: rgba(255, 214, 102, 0.25);
+  animation-delay: -6s;
+}
+
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(18px, -22px) scale(1.08);
+  }
+}
+
+/* Falling Flowers Coming Down */
+.falling-flower {
+  position: absolute;
+  top: -45px;
+  user-select: none;
+  opacity: 0;
+  filter: drop-shadow(0 4px 8px rgba(255, 0, 85, 0.12));
+  animation: flowerFall linear infinite;
+}
+
+.ff-1 { left: 6%;  font-size: 1.55rem; animation-duration: 9.5s; animation-delay: 0s; }
+.ff-2 { left: 16%; font-size: 1.35rem; animation-duration: 11s;  animation-delay: -2.5s; }
+.ff-3 { left: 27%; font-size: 1.65rem; animation-duration: 10s;  animation-delay: -5s; }
+.ff-4 { left: 42%; font-size: 1.25rem; animation-duration: 12s;  animation-delay: -1.8s; }
+.ff-5 { left: 58%; font-size: 1.5rem;  animation-duration: 9.8s; animation-delay: -4.2s; }
+.ff-6 { left: 72%; font-size: 1.35rem; animation-duration: 11.5s;animation-delay: -6.5s; }
+.ff-7 { left: 84%; font-size: 1.3rem;  animation-duration: 10.4s;animation-delay: -3.1s; }
+.ff-8 { left: 93%; font-size: 1.55rem; animation-duration: 8.9s; animation-delay: -7.2s; }
+
+@keyframes flowerFall {
+  0% {
+    top: -45px;
+    opacity: 0;
+    transform: translateX(0) rotate(0deg) scale(0.85);
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.78;
+    transform: translateX(24px) rotate(180deg) scale(1);
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    top: 106vh;
+    opacity: 0;
+    transform: translateX(-22px) rotate(360deg) scale(0.9);
+  }
+}
+
+/* Twinkling Sparkles */
+.twinkle-sparkle {
+  position: absolute;
+  color: #ff4d8d;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.95), 0 0 18px rgba(255, 77, 141, 0.55);
+  animation: sparkleTwinkle 2.8s ease-in-out infinite;
+}
+
+.sp-1 { top: 14%; left: 22%; font-size: 1.05rem; animation-delay: 0s; }
+.sp-2 { top: 24%; right: 20%;font-size: 0.95rem; animation-delay: -0.7s; }
+.sp-3 { top: 48%; left: 11%; font-size: 1.15rem; animation-delay: -1.4s; }
+.sp-4 { top: 64%; right: 14%;font-size: 1rem;   animation-delay: -2.1s; }
+.sp-5 { bottom: 18%;left: 28%; font-size: 1.1rem; animation-delay: -0.4s; }
+.sp-6 { bottom: 26%;right: 26%;font-size: 0.9rem; animation-delay: -1.8s; }
+
+@keyframes sparkleTwinkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25) rotate(20deg);
+  }
+}
+
+/* ==========================================
+   VAULT CARD (ABOVE BACKGROUND)
+   ========================================== */
+.passcode-card {
+  position: relative;
+  z-index: 2;
+  max-width: 450px;
+  padding: 36px 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 246, 249, 0.96) 65%, rgba(255, 238, 244, 0.96) 100%);
+  backdrop-filter: blur(8px);
+  border: 2px solid #ffc2d4;
+  box-shadow:
+    0 22px 50px rgba(255, 0, 85, 0.16),
+    0 0 0 6px rgba(255, 255, 255, 0.55);
+  animation: floatCard 4.2s infinite ease-in-out;
+  overflow: hidden;
+}
+
+.vault-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #b5174c;
+  background: #ffe3ec;
+  border: 1px solid #ffb8cf;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.lock-orb {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff4d6d 0%, #ff0055 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(255, 0, 85, 0.28);
+}
+
+.lock-orb i.fa-lock {
+  color: #ffffff;
+  font-size: 1.55rem;
+}
+
+.lock-sparkle {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-size: 1rem;
+  animation: gentleBounce 1.8s infinite ease-in-out;
+}
+
+.passcode-card h2 {
+  font-family: 'Caveat', cursive;
+  font-size: 3.1rem;
+  font-weight: 700;
+  color: #7a2236;
+  margin: 4px 0 6px;
+  line-height: 1.05;
+}
+
+.vault-subtitle {
+  font-size: 0.92rem;
+  color: #8c3b52;
+  margin-bottom: 18px;
+}
+
+/* Two-Option Switcher */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #ffeef4;
+  padding: 5px;
+  border-radius: 18px;
+  border: 1px solid #ffd1e0;
+  margin-bottom: 18px;
+}
+
+.mode-tab {
+  border: none;
+  background: transparent;
+  color: #802e3b;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.mode-tab.active {
+  background: #ffffff;
+  color: #ff0055;
+  box-shadow: 0 4px 12px rgba(255, 0, 85, 0.14);
+}
+
+.auth-panel {
+  margin-bottom: 16px;
+}
+
+.panel-hint {
+  font-size: 0.82rem;
+  color: #8c3b52;
+  margin: 0 0 12px;
+  font-weight: 500;
+}
+
+/* 6-Box OTP-Style PIN Inputs */
+.otp-box-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 auto 8px;
+}
+
+.otp-box {
+  width: 100%;
+  height: 50px;
+  border-radius: 14px;
+  border: 1.8px solid #ffc2d4;
+  background: #ffffff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #6b1426;
+  text-align: center;
+  outline: none;
+  box-sizing: border-box;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.otp-box:focus {
+  border-color: #ff0055;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 0, 85, 0.18);
+}
+
+.otp-box.filled {
+  background: #fff5f8;
+  border-color: #ff4d6d;
+}
+
+.otp-box.box-error {
+  border-color: #d90429;
+  background: #fff0f2;
+}
+
+.quick-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: #9e4760;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.link-btn:hover {
+  color: #ff0055;
+}
+
+/* Option 2 Secret Code Input */
+.passcode-input {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1.5px solid #ffccd5;
+  border-radius: 24px;
+  font-size: 0.95rem;
+  text-align: center;
+  outline: none;
+  color: #444;
+  background: #ffffff;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
+}
+
+.passcode-input::placeholder {
+  color: #a89299;
+}
+
+.passcode-input:focus {
+  border-color: #ff0055;
+  box-shadow: 0 0 12px rgba(255, 0, 85, 0.16);
+}
+
+.unlock-btn {
+  width: 100%;
+  padding: 14px 24px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #ff1e68 0%, #e6004c 100%);
+  box-shadow: 0 10px 24px rgba(255, 0, 85, 0.32);
+}
+
+.error-msg {
+  color: #d90429;
+  font-weight: 600;
+  font-size: 0.86rem;
+  margin: 12px 0 0;
+}
+
+.shake-error {
+  animation: gentleShake 0.36s ease;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+@keyframes gentleBounce {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.18) rotate(10deg); }
+}
+
+@keyframes floatCard {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@media (max-width: 420px) {
+  .passcode-card {
+    padding: 28px 18px;
+  }
+  .otp-box-row {
+    gap: 5px;
+  }
+  .otp-box {
+    height: 44px;
+    font-size: 1.1rem;
+    border-radius: 11px;
+  }
+}

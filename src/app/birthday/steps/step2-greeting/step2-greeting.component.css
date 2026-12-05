@@ -1,0 +1,364 @@
+.greeting-screen {
+  position: relative;
+  min-height: 100vh;
+  padding: 20px;
+  overflow: hidden;
+  /* Warm champagne-peach & soft gold backdrop (distinct from Step 1's pink vault) */
+  background: linear-gradient(145deg, #fff7eb 0%, #ffedd8 52%, #ffe0c7 100%);
+}
+
+/* ==========================================
+   STEP 2 CELEBRATION BACKGROUND (CONFETTI + RISING HEARTS)
+   ========================================== */
+.greeting-ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.party-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  opacity: 0.55;
+  animation: partyPulse 7s ease-in-out infinite;
+}
+
+.pg-1 {
+  width: 340px;
+  height: 340px;
+  top: -65px;
+  left: -45px;
+  background: rgba(255, 209, 102, 0.52);
+}
+
+.pg-2 {
+  width: 360px;
+  height: 360px;
+  bottom: -75px;
+  right: -45px;
+  background: rgba(255, 159, 128, 0.42);
+  animation-delay: -3.5s;
+}
+
+@keyframes partyPulse {
+  0%, 100% { transform: scale(1); opacity: 0.48; }
+  50% { transform: scale(1.1); opacity: 0.7; }
+}
+
+/* Confetti Strips Falling & Tumbling */
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  width: 10px;
+  height: 18px;
+  border-radius: 3px;
+  opacity: 0.85;
+  animation: confettiFall linear infinite;
+}
+
+.cp-1 { left: 8%;  background: #ff4d8d; width: 9px;  height: 16px; animation-duration: 6.8s; animation-delay: 0s; }
+.cp-2 { left: 19%; background: #f4a261; width: 11px; height: 11px; border-radius: 50%; animation-duration: 7.6s; animation-delay: -1.4s; }
+.cp-3 { left: 31%; background: #8338ec; width: 8px;  height: 18px; animation-duration: 6.4s; animation-delay: -2.8s; }
+.cp-4 { left: 44%; background: #2a9d8f; width: 10px; height: 14px; animation-duration: 8.2s; animation-delay: -4.1s; }
+.cp-5 { left: 57%; background: #e63946; width: 10px; height: 10px; border-radius: 50%; animation-duration: 7.1s; animation-delay: -2.1s; }
+.cp-6 { left: 69%; background: #e9c46a; width: 9px;  height: 17px; animation-duration: 6.6s; animation-delay: -3.6s; }
+.cp-7 { left: 81%; background: #3a86ff; width: 11px; height: 15px; animation-duration: 7.9s; animation-delay: -5.2s; }
+.cp-8 { left: 92%; background: #ff758f; width: 9px;  height: 12px; border-radius: 50%; animation-duration: 6.2s; animation-delay: -1.1s; }
+
+@keyframes confettiFall {
+  0% {
+    top: -24px;
+    transform: translateX(0) rotate(0deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(22px) rotate(180deg);
+    opacity: 0.85;
+  }
+  100% {
+    top: 105vh;
+    transform: translateX(-18px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Rising Celebration Hearts & Sparkles */
+.rise-item {
+  position: absolute;
+  bottom: -36px;
+  opacity: 0;
+  animation: riseCelebrate 7.5s ease-in-out infinite;
+}
+
+.ri-1 { left: 12%; font-size: 1.35rem; animation-delay: 0s; }
+.ri-2 { left: 26%; font-size: 1.1rem;  animation-delay: -1.8s; }
+.ri-3 { left: 74%; font-size: 1.3rem;  animation-delay: -3.2s; }
+.ri-4 { left: 86%; font-size: 1.25rem; animation-delay: -4.8s; }
+.ri-5 { left: 16%; font-size: 1.15rem; animation-delay: -5.9s; }
+.ri-6 { left: 80%; font-size: 1.05rem; animation-delay: -1.1s; }
+
+@keyframes riseCelebrate {
+  0% {
+    bottom: -36px;
+    opacity: 0;
+    transform: translateX(0) scale(0.75);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  60% {
+    opacity: 0.7;
+    transform: translateX(16px) scale(1.05);
+  }
+  100% {
+    bottom: 106vh;
+    opacity: 0;
+    transform: translateX(-14px) scale(0.9);
+  }
+}
+
+/* ==========================================
+   STEP 2 CARD
+   ========================================== */
+.step2-card {
+  position: relative;
+  z-index: 2;
+  max-width: 470px;
+  width: 100%;
+  padding: 28px 28px 32px;
+  border-radius: 30px;
+  background: linear-gradient(165deg, rgba(255, 250, 252, 0.98) 0%, rgba(255, 232, 240, 0.98) 100%);
+  border: 2px solid #ffb8cf;
+  box-shadow:
+    0 22px 48px rgba(180, 95, 55, 0.16),
+    0 0 0 6px rgba(255, 255, 255, 0.65);
+  animation: cardEntrance 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardEntrance {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.birthday-ribbon {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  color: #9c3d19;
+  background: #ffebd6;
+  border: 1px solid #ffd0a6;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.birthday-header {
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.birthday-greeting {
+  display: block;
+  font-family: 'Great Vibes', 'Caveat', cursive;
+  font-size: 2.55rem;
+  color: #ff0055;
+  text-shadow: 0 2px 8px rgba(255, 0, 85, 0.18);
+  margin-bottom: 0;
+  line-height: 1.05;
+  animation: gentlePulse 3s infinite ease-in-out;
+}
+
+.birthday-name-styled {
+  font-family: 'Playfair Display', serif;
+  font-weight: 800;
+  letter-spacing: 2px;
+  line-height: 1.12;
+  margin: 4px 0 0;
+  text-transform: uppercase;
+}
+
+.birthday-name-styled .first-name {
+  display: block;
+  font-size: 2.05rem;
+  color: #6b1426;
+  text-shadow: 0 2px 8px rgba(107, 20, 38, 0.12);
+}
+
+.birthday-name-styled .last-name {
+  display: block;
+  font-size: 1.9rem;
+  background: linear-gradient(135deg, #d4af37 0%, #ff0055 50%, #8b0032 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(255, 0, 85, 0.16));
+  letter-spacing: 3px;
+}
+
+.decorative-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.decorative-line::before,
+.decorative-line::after {
+  content: '';
+  width: 46px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff9f7a, transparent);
+}
+
+.line-heart {
+  font-size: 1.05rem;
+  animation: heartBeat 1.5s infinite ease-in-out;
+}
+
+.line-sparkle {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.illustration-wrapper {
+  margin: 4px auto 8px;
+  max-width: 270px;
+  height: 192px;
+}
+
+.greeting-svg {
+  overflow: visible;
+}
+
+.buddy-bob-left {
+  animation: buddyBobLeft 3.2s ease-in-out infinite;
+  transform-origin: 120px 130px;
+}
+
+.buddy-bob-right {
+  animation: buddyBobRight 3.2s ease-in-out infinite;
+  transform-origin: 190px 130px;
+}
+
+@keyframes buddyBobLeft {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-1.5deg); }
+}
+
+@keyframes buddyBobRight {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(1.5deg); }
+}
+
+.floating-top-heart {
+  animation: topHeartFloat 2s ease-in-out infinite;
+  transform-origin: 150px 26px;
+}
+
+@keyframes topHeartFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.15); }
+}
+
+.candle-flame {
+  animation: flameFlicker 0.65s infinite alternate ease-in-out;
+  transform-origin: 22px 2px;
+}
+
+@keyframes flameFlicker {
+  0% { transform: scale(1) rotate(-3deg); }
+  100% { transform: scale(1.14) rotate(3deg); }
+}
+
+.bunting-flag {
+  animation: flagWave 2.8s ease-in-out infinite alternate;
+  transform-origin: center top;
+}
+
+.bf-2 { animation-delay: 0.2s; }
+.bf-3 { animation-delay: 0.4s; }
+.bf-4 { animation-delay: 0.6s; }
+.bf-5 { animation-delay: 0.8s; }
+.bf-6 { animation-delay: 1s; }
+
+@keyframes flagWave {
+  0% { transform: rotate(-2deg); }
+  100% { transform: rotate(2deg); }
+}
+
+.question-text {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 0.98rem;
+  color: #802e3b;
+  margin: 10px 0 16px;
+}
+
+.btn-group {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+  min-height: 46px;
+  position: relative;
+}
+
+.btn-yes {
+  padding: 11px 24px;
+  font-size: 0.92rem;
+  z-index: 2;
+}
+
+.btn-no {
+  background-color: #ffffff;
+  color: #666;
+  border: 1.5px solid #ffd0b8;
+  padding: 11px 20px;
+  font-size: 0.9rem;
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 4px 12px rgba(180, 95, 55, 0.08);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-no:hover {
+  background-color: #fff7ee;
+}
+
+@keyframes gentlePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+@keyframes heartBeat {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.25); }
+  50% { transform: scale(1); }
+  75% { transform: scale(1.15); }
+}
+
+@media (max-width: 480px) {
+  .step2-card {
+    padding: 24px 18px 28px;
+  }
+  .birthday-greeting {
+    font-size: 2.2rem;
+  }
+  .birthday-name-styled .first-name {
+    font-size: 1.75rem;
+  }
+  .birthday-name-styled .last-name {
+    font-size: 1.6rem;
+  }
+}

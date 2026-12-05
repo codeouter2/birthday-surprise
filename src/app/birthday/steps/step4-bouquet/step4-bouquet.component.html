@@ -1,0 +1,41 @@
+<div class="screen-overlay bouquet-screen">
+  <!-- Colorful Garden Blossom & Petal Background -->
+  <div class="garden-ambient-bg" aria-hidden="true">
+    <span class="garden-glow gg-1"></span>
+    <span class="garden-glow gg-2"></span>
+    <span class="garden-glow gg-3"></span>
+
+    <span class="drift-petal dp-1">🌷</span>
+    <span class="drift-petal dp-2">🌸</span>
+    <span class="drift-petal dp-3">🌺</span>
+    <span class="drift-petal dp-4">✿</span>
+    <span class="drift-petal dp-5">🌷</span>
+    <span class="drift-petal dp-6">🌸</span>
+    <span class="drift-petal dp-7">✨</span>
+    <span class="drift-petal dp-8">💖</span>
+  </div>
+
+  <div class="card-container bouquet-card">
+    <div class="bouquet-badge">💐 FOR YOU, ALWAYS 💐</div>
+
+    <div class="real-tulip-container" (click)="confetti.emit()">
+      <img
+        [src]="config?.imageUrl"
+        [alt]="config?.imageAlt || 'Birthday Bouquet'"
+        class="real-tulip-img"
+        [style.height.px]="config?.imageHeight || null" />
+      <span class="photo-chip">Tap for Petals 🌸</span>
+    </div>
+
+    <h2 class="flirt-title">{{ config?.title }}</h2>
+    <h3 class="flirt-subtitle">{{ config?.subtitle }}</h3>
+    <p class="flirt-text" [innerHTML]="config?.messageHtml"></p>
+    <div class="keep-smiling-tag">{{ config?.tagText }}</div>
+
+    <div class="next-btn-container" style="margin-top: 22px;">
+      <button type="button" class="btn-common colorful-next-btn" (click)="next.emit()">
+        {{ config?.nextButtonText }}
+      </button>
+    </div>
+  </div>
+</div>

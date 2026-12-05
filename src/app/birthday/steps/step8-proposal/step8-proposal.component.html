@@ -1,0 +1,191 @@
+<div class="screen-overlay proposal-screen" [class.is-accepted-screen]="hasAccepted">
+  <!-- Soft Romantic Ambient Backdrop -->
+  <div class="proposal-ambient-bg" aria-hidden="true">
+    <span class="prop-orb po-1"></span>
+    <span class="prop-orb po-2"></span>
+    <span class="prop-petal pp-1">🌸</span>
+    <span class="prop-petal pp-2">💖</span>
+    <span class="prop-petal pp-3">✨</span>
+    <span class="prop-petal pp-4">🌹</span>
+  </div>
+
+  <div class="card-container proposal-card">
+    <div class="proposal-badge">💍 A SPECIAL MOMENT 💍</div>
+    <h2 class="proposal-heading">{{ config?.heading }}</h2>
+    <p class="proposal-subheading" *ngIf="proposalStep === 1">{{ config?.tapPrompt }}</p>
+
+    <!-- Step 1: Tactile Gift Box -->
+    <div class="gift-box-wrapper" *ngIf="proposalStep === 1" (click)="openGift()">
+      <div class="gift-shadow"></div>
+      <div class="gift-box">
+        <div class="gift-lid">
+          <div class="ribbon-bow"></div>
+        </div>
+        <div class="gift-body">
+          <div class="ribbon-vertical"></div>
+          <div class="ribbon-horizontal"></div>
+        </div>
+      </div>
+      <p class="tap-hint">{{ config?.tapHint }}</p>
+    </div>
+
+    <!-- Step 2 & 3: Lifelike Animated Proposal Scene -->
+    <div class="story-illustration-card fade-in" *ngIf="proposalStep >= 2">
+      <div class="illustration-scene" [class.accepted-glow]="hasAccepted">
+        <svg viewBox="0 0 520 360" class="scene-svg">
+          <defs>
+            <linearGradient id="warmSkyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" [attr.stop-color]="config?.sceneVibe?.skyTop || '#ff8fab'" />
+              <stop offset="52%" [attr.stop-color]="config?.sceneVibe?.skyMid || '#ffd6a5'" />
+              <stop offset="100%" [attr.stop-color]="config?.sceneVibe?.skyBottom || '#fff4e6'" />
+            </linearGradient>
+            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff9db" stop-opacity="0.98" />
+              <stop offset="45%" stop-color="#ffd43b" stop-opacity="0.48" />
+              <stop offset="100%" stop-color="#ffd43b" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="backHillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" [attr.stop-color]="config?.sceneVibe?.hillBack || '#95d5b2'" />
+              <stop offset="100%" stop-color="#40916c" />
+            </linearGradient>
+            <linearGradient id="frontHillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" [attr.stop-color]="config?.sceneVibe?.hillFront || '#74c69d'" />
+              <stop offset="100%" stop-color="#2d6a4f" />
+            </linearGradient>
+            <linearGradient id="jacketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#43384d" />
+              <stop offset="100%" stop-color="#1e152a" />
+            </linearGradient>
+            <linearGradient id="dressGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ff5d8f" />
+              <stop offset="100%" stop-color="#c9184a" />
+            </linearGradient>
+            <radialGradient id="ringSparkleGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+              <stop offset="50%" stop-color="#ffd166" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#ffd166" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Sky & Golden Sunset Glow -->
+          <rect width="520" height="360" fill="url(#warmSkyGrad)" rx="20" />
+          <circle cx="95" cy="82" r="82" fill="url(#sunGlow)" class="sun-pulse" />
+          <circle cx="95" cy="82" r="28" fill="#fff9db" opacity="0.95" />
+
+          <!-- Twinkling Fairy Lights -->
+          <g *ngIf="config?.sceneVibe?.showFairyLights !== false">
+            <path d="M 15 26 Q 260 72 505 24" fill="none" stroke="#6d4c41" stroke-width="1.6" opacity="0.65" />
+            <circle cx="75"  cy="39" r="5" fill="#fff3bf" class="bulb-twinkle b1" />
+            <circle cx="145" cy="49" r="5" fill="#ffd6a5" class="bulb-twinkle b2" />
+            <circle cx="220" cy="54" r="5" fill="#fff3bf" class="bulb-twinkle b3" />
+            <circle cx="300" cy="52" r="5" fill="#ffccd5" class="bulb-twinkle b1" />
+            <circle cx="380" cy="44" r="5" fill="#fff3bf" class="bulb-twinkle b2" />
+            <circle cx="450" cy="33" r="5" fill="#ffd6a5" class="bulb-twinkle b3" />
+          </g>
+
+          <!-- Rolling Hills -->
+          <path d="M 0 245 Q 160 205 320 242 T 520 232 L 520 360 L 0 360 Z" fill="url(#backHillGrad)" />
+          <path d="M 0 272 Q 260 235 520 275 L 520 360 L 0 360 Z" fill="url(#frontHillGrad)" />
+
+          <!-- Ground Shadows Under Characters -->
+          <ellipse cx="376" cy="285" rx="34" ry="7" fill="rgba(27, 67, 50, 0.35)" />
+          <ellipse cx="160" cy="303" rx="28" ry="6" fill="rgba(27, 67, 50, 0.3)" *ngIf="proposalStep === 2" />
+          <ellipse cx="264" cy="299" rx="38" ry="7" fill="rgba(27, 67, 50, 0.35)" *ngIf="proposalStep === 3" />
+
+          <!-- Blossom Tree on Right -->
+          <g class="tree-group">
+            <path d="M 395 276 Q 405 205 422 145 Q 434 195 438 276 Z" fill="#6f4518" />
+            <circle cx="422" cy="118" r="56" fill="#ff8fab" opacity="0.94" class="canopy-sway" />
+            <circle cx="378" cy="138" r="42" fill="#ffb3c6" opacity="0.92" class="canopy-sway" />
+            <circle cx="454" cy="140" r="38" fill="#fb6f92" opacity="0.86" class="canopy-sway" />
+          </g>
+
+          <!-- Her Character (Swaying & Happy) -->
+          <g class="her-character happy-sway" transform="translate(342, 194)">
+            <!-- Flowing Hair -->
+            <path
+              d="M 18 14 Q 34 -12 50 14 C 57 45 48 68 55 84 C 43 78 40 52 34 32 C 25 52 21 78 16 84 C 18 62 12 40 18 14 Z"
+              fill="#3b1f12" />
+            <!-- Dress -->
+            <path d="M 22 36 L 8 88 Q 34 94 60 88 L 46 36 Z" fill="url(#dressGrad)" />
+            <!-- Arm -->
+            <path d="M 23 43 Q 13 56 17 67" fill="none" stroke="#ffe5d9" stroke-width="5.5" stroke-linecap="round" />
+            <!-- Head & Expressive Face -->
+            <circle cx="34" cy="20" r="14" fill="#ffe5d9" />
+            <path d="M 27 20 Q 29.5 17.5 32 20" fill="none" stroke="#2b1912" stroke-width="2" stroke-linecap="round" />
+            <path d="M 36 20 Q 38.5 17.5 41 20" fill="none" stroke="#2b1912" stroke-width="2" stroke-linecap="round" />
+            <ellipse cx="26" cy="24" rx="3.2" ry="1.8" fill="#ff758f" opacity="0.65" />
+            <ellipse cx="42" cy="24" rx="3.2" ry="1.8" fill="#ff758f" opacity="0.65" />
+            <path d="M 30.5 25 Q 34 29.5 37.5 25" fill="none" stroke="#c9184a" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- Step 2: Walking Toward Her With Stride & Heartbeat -->
+          <g class="him-character walking-stride" *ngIf="proposalStep === 2" transform="translate(130, 188)">
+            <circle cx="30" cy="18" r="14" fill="#ffe5d9" />
+            <path d="M 16 14 Q 30 1 44 14 Z" fill="#2b1912" />
+            <path d="M 17 33 L 43 33 L 47 80 L 13 80 Z" fill="url(#jacketGrad)" />
+            <path d="M 41 42 Q 53 50 56 44" fill="none" stroke="#ffd1b3" stroke-width="5.5" stroke-linecap="round" />
+            <rect x="18" y="80" width="9" height="35" rx="3.5" fill="#22223b" class="leg-left-walk" />
+            <rect x="33" y="80" width="9" height="35" rx="3.5" fill="#22223b" class="leg-right-walk" />
+            <text x="20" y="-6" font-size="16" class="walk-heart-pulse">💗</text>
+          </g>
+
+          <!-- Step 3: Kneeling & Presenting Ring Box -->
+          <g class="him-character kneeling-pop" *ngIf="proposalStep === 3" transform="translate(238, 206)">
+            <circle cx="26" cy="12" r="14" fill="#ffe5d9" />
+            <path d="M 12 8 Q 26 -5 40 8 Z" fill="#2b1912" />
+            <path d="M 14 26 L 38 26 L 42 64 L 10 64 Z" fill="url(#jacketGrad)" />
+            <!-- Standing & Kneeling Legs -->
+            <path d="M 12 64 L 36 64 L 36 92 L 24 92 Z" fill="#22223b" />
+            <path d="M 8 80 L -18 80 L -18 92 L 8 92 Z" fill="#22223b" />
+            <!-- Extended Arm Holding Ring Box -->
+            <path d="M 35 35 Q 52 40 62 34" fill="none" stroke="#ffd1b3" stroke-width="5.5" stroke-linecap="round" />
+            <!-- Velvet Ring Box + Sparkling Diamond -->
+            <rect x="58" y="24" width="16" height="12" rx="2.5" fill="#9d0208" stroke="#ffd166" stroke-width="1.2" />
+            <polygon points="66,14 70,19 66,24 62,19" fill="#caf0f8" stroke="#0077b6" stroke-width="0.9" class="diamond-twinkle" />
+            <circle cx="66" cy="19" r="16" fill="url(#ringSparkleGrad)" class="ring-aura" />
+          </g>
+
+          <!-- Celebration Hearts When Accepted -->
+          <g *ngIf="hasAccepted" class="accepted-hearts-burst">
+            <text x="268" y="135" font-size="24" class="rise-heart h1">💖</text>
+            <text x="315" y="112" font-size="28" class="rise-heart h2">💕</text>
+            <text x="362" y="128" font-size="22" class="rise-heart h3">✨</text>
+            <text x="295" y="92"  font-size="20" class="rise-heart h2">🎉</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="proposal-story-text">
+        <div *ngIf="proposalStep === 2" class="story-step-1 fade-in">
+          <p class="story-p"><i>{{ config?.walkingQuote }}</i></p>
+          <button type="button" class="btn-common glow-btn" (click)="kneel()">
+            {{ config?.listenButtonText }}
+          </button>
+        </div>
+
+        <div *ngIf="proposalStep === 3" class="story-step-2 pop-in">
+          <h3 class="proposal-title">{{ config?.proposalTitle }}</h3>
+          <p class="proposal-heartfelt-text" [innerHTML]="config?.proposalBodyHtml"></p>
+
+          <div class="final-response-btns" *ngIf="!hasAccepted">
+            <button type="button" class="btn-common glow-btn accept-btn" (click)="accept()">
+              {{ config?.acceptButtonText }}
+            </button>
+          </div>
+
+          <div class="accepted-message pop-in" *ngIf="hasAccepted">
+            <h4 class="forever-tag">{{ config?.acceptedTitle }}</h4>
+            <p class="final-subtext">{{ config?.acceptedSubtext }}</p>
+          </div>
+
+          <div class="letter-footer fade-in-up" *ngIf="hasAccepted">
+            <button type="button" class="btn-common glow-btn surprise-next-btn" (click)="next.emit()">
+              {{ config?.nextButtonText }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+<div
+  class="screen-overlay balloon-step-screen"
+  [style.background]="
+    config?.background
+      ? 'linear-gradient(165deg, ' +
+        config.background.startColor +
+        ' 0%, ' +
+        config.background.midColor +
+        ' 52%, ' +
+        config.background.endColor +
+        ' 100%)'
+      : null
+  ">
+  <!-- Soft Background Clouds & Glows -->
+  <div class="sky-backdrop-decor" aria-hidden="true">
+    <span class="bg-orb bo-1"></span>
+    <span class="bg-orb bo-2"></span>
+    <span class="bg-cloud bc-1">☁️</span>
+    <span class="bg-cloud bc-2">☁️</span>
+    <span class="bg-sparkle bs-1">✨</span>
+    <span class="bg-sparkle bs-2">✨</span>
+  </div>
+
+  <!-- Big Balloons With Threads Rising From Bottom of Screen -->
+  <div class="rising-balloons-layer">
+    <ng-container *ngFor="let b of balloons; trackBy: trackByIndex">
+      <button
+        *ngIf="!b.popped"
+        type="button"
+        class="rising-balloon-btn"
+        [style.left.%]="b.leftPercent"
+        [style.bottom.px]="b.bottomPx"
+        [style.transform]="'translate3d(' + b.swayOffsetPx + 'px, 0, 0) rotate(' + b.tiltDeg + 'deg)'"
+        (click)="pop(b.index, $event)"
+        [attr.aria-label]="'Pop ' + b.word + ' balloon'">
+        <svg class="big-balloon-svg" viewBox="0 0 130 225" width="130" height="225">
+          <defs>
+            <radialGradient [attr.id]="'step3BalloonGrad' + b.index" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+              <stop offset="50%" [attr.stop-color]="b.color" stop-opacity="0.96" />
+              <stop offset="100%" [attr.stop-color]="b.knotColor" stop-opacity="1" />
+            </radialGradient>
+          </defs>
+
+          <!-- Big Balloon Body -->
+          <path
+            d="M 65,10 C 22,10 10,48 10,82 C 10,124 48,145 65,145 C 82,145 120,124 120,82 C 120,48 108,10 65,10 Z"
+            [attr.fill]="'url(#step3BalloonGrad' + b.index + ')'"
+            stroke="rgba(255, 255, 255, 0.5)"
+            stroke-width="1.5" />
+
+          <!-- Glossy Shine -->
+          <ellipse
+            cx="42"
+            cy="46"
+            rx="10"
+            ry="22"
+            fill="rgba(255, 255, 255, 0.36)"
+            transform="rotate(-22 42 46)" />
+
+          <!-- Knot -->
+          <polygon
+            points="65,145 55,158 75,158"
+            [attr.fill]="b.knotColor" />
+
+          <!-- Thread -->
+          <path
+            d="M 65,158 C 52,172 78,184 65,198 C 54,209 72,216 65,224"
+            fill="none"
+            [attr.stroke]="b.threadColor"
+            stroke-width="2.2"
+            stroke-linecap="round" />
+        </svg>
+      </button>
+    </ng-container>
+  </div>
+
+  <!-- Centered Card Stays Right Here -->
+  <div class="card-container balloon-card">
+    <h2 class="balloon-title">{{ config?.title }}</h2>
+    <p class="balloon-subtitle">{{ config?.subtitle }}</p>
+
+    <div class="balloon-grid">
+      <div
+        class="balloon-slot"
+        *ngFor="let b of balloons; trackBy: trackByIndex">
+        <div class="waiting-slot" *ngIf="!b.popped" [style.borderColor]="b.color">
+          <span class="slot-dot" [style.backgroundColor]="b.color"></span>
+          <span class="slot-label">Catch balloon #{{ b.index + 1 }}</span>
+        </div>
+
+        <div
+          class="popped-card pop-celebrate-in"
+          *ngIf="b.popped"
+          [style.borderColor]="b.color">
+          <div class="popped-sparkles">🎉 ✨ 💖</div>
+          <div class="popped-word" [style.color]="b.knotColor">{{ b.word }}</div>
+          <div class="popped-desc">{{ b.description }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="next-btn-container fade-in-up" *ngIf="poppedCount === balloons.length && balloons.length > 0">
+      <button type="button" class="btn-common glow-btn" (click)="next.emit()">
+        {{ config?.nextButtonText }}
+      </button>
+    </div>
+  </div>
+</div>

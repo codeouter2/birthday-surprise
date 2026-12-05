@@ -1,0 +1,79 @@
+<div class="screen-overlay coupons-screen">
+  <!-- Soft Celebratory Ambient Glows & Floating Icons -->
+  <div class="coupons-ambient-bg" aria-hidden="true">
+    <span class="coup-orb co-1"></span>
+    <span class="coup-orb co-2"></span>
+    <span class="coup-orb co-3"></span>
+
+    <span class="coup-float cf-1">🎟️</span>
+    <span class="coup-float cf-2">💖</span>
+    <span class="coup-float cf-3">✨</span>
+    <span class="coup-float cf-4">🎁</span>
+  </div>
+
+  <div class="card-container coupons-card">
+    <div class="card-badge">{{ config?.badgeText }}</div>
+    <h2 class="coupons-title">{{ config?.title }}</h2>
+    <p class="coupons-subtitle">{{ config?.subtitle }}</p>
+
+    <div class="coupons-grid">
+      <div
+        class="coupon-ticket"
+        *ngFor="let coupon of config?.coupons; let i = index"
+        [attr.data-theme]="i % 4"
+        [class.claimed]="!!claimed[i]"
+        (click)="claim(i, $event)"
+        title="Tap to claim this voucher!">
+
+        <!-- Side Ticket Punch-Out Notches -->
+        <span class="ticket-notch notch-left" aria-hidden="true"></span>
+        <span class="ticket-notch notch-right" aria-hidden="true"></span>
+
+        <!-- Left Stub (Icon + Pass Number) -->
+        <div class="coupon-stub">
+          <span class="stub-tag">VIP PASS</span>
+          <div class="coupon-icon-wrap">
+            <span class="coupon-icon">{{ coupon.icon }}</span>
+          </div>
+          <span class="stub-serial">NO. 0{{ i + 1 }}</span>
+        </div>
+
+        <!-- Perforated Tear Line -->
+        <div class="ticket-perforation" aria-hidden="true"></div>
+
+        <!-- Main Voucher Body -->
+        <div class="coupon-body">
+          <div class="voucher-top-meta">
+            <span class="validity-pill">100% FREE • ANYTIME</span>
+            <span class="tap-action-hint">{{ claimed[i] ? 'Claimed ✓' : 'Tap to Claim' }}</span>
+          </div>
+
+          <h4>{{ coupon.title }}</h4>
+          <p>{{ coupon.description }}</p>
+
+          <div class="voucher-footer-row">
+            <span class="coupon-code">
+              {{
+                claimed[i]
+                  ? 'CLAIMED BY ' + (recipientName || 'YOU').toUpperCase() + ' 💖'
+                  : 'CODE: ' + coupon.code
+              }}
+            </span>
+            <span class="mini-barcode" aria-hidden="true">||| | || |||</span>
+          </div>
+        </div>
+
+        <!-- Realistic Ink Stamp When Claimed -->
+        <div class="redeemed-stamp" *ngIf="claimed[i]">
+          <span>✓ REDEEMED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="coupons-next-wrap">
+      <button type="button" class="btn-common glow-btn coupons-next-btn" (click)="next.emit()">
+        {{ config?.nextButtonText }}
+      </button>
+    </div>
+  </div>
+</div>

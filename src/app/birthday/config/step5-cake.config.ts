@@ -1,0 +1,8 @@
+export const STEP5_CAKE_CONFIG = {
+  title: 'Make a Wish & Tap the Candle 🕯️',
+  subtitle: 'Close your eyes, wish big, and tap the cake to blow out the flame!',
+  celebrationTitle: 'Happy Birthday, Vaishu! 🎉',
+  celebrationSubtext: 'May every single wish you made today come true.',
+  celebrationQuote: '“Here’s to another year of laughter, adventures, and unforgettable memories.”',
+  nextButtonText: 'See Our Cute Moments 📸'
+};

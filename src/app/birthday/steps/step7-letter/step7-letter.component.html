@@ -1,0 +1,70 @@
+<div class="screen-overlay letter-screen">
+  <!-- Soft Warm Letter Backdrop & Floating Petals -->
+  <div class="letter-ambient-bg" aria-hidden="true">
+    <span class="letter-orb lo-1"></span>
+    <span class="letter-orb lo-2"></span>
+
+    <span class="ambient-petal ap-1">🌸</span>
+    <span class="ambient-petal ap-2">🌹</span>
+    <span class="ambient-petal ap-3">💖</span>
+    <span class="ambient-petal ap-4">✨</span>
+    <span class="ambient-petal ap-5">🌸</span>
+    <span class="ambient-petal ap-6">💕</span>
+  </div>
+
+  <!-- Interactive Envelope Stage -->
+  <div
+    class="envelope-box"
+    [class.opened]="isEnvelopeOpened"
+    *ngIf="!showFullPaper"
+    (click)="openEnvelope()"
+    title="Tap to open your birthday letter">
+    <div class="envelope-glow-ring"></div>
+    <div class="envelope-back"></div>
+    <div class="envelope-paper-preview" [class.slide-up]="isEnvelopeOpened">
+      <span class="preview-line pl-1"></span>
+      <span class="preview-line pl-2"></span>
+      <span class="preview-line pl-3"></span>
+    </div>
+    <div class="envelope-pocket"></div>
+    <div class="envelope-flap" [class.opened]="isEnvelopeOpened"></div>
+    <div class="envelope-content-overlay" *ngIf="!isEnvelopeOpened">
+      <div class="seal-heart">💌</div>
+      <div class="click-instruction">{{ config?.envelopePrompt }}</div>
+    </div>
+  </div>
+
+  <!-- Unrolling Scroll Letter -->
+  <div class="scroll-letter-container unroll-animation" *ngIf="showFullPaper">
+    <div class="scroll-roller top-roller">
+      <div class="roller-cap"></div>
+      <div class="roller-body"></div>
+      <div class="roller-cap"></div>
+    </div>
+
+    <div class="parchment-paper">
+      <span class="flower-petal petal-1">🌸</span>
+      <span class="flower-petal petal-2">🌹</span>
+      <span class="flower-petal petal-3">✨</span>
+      <span class="flower-petal petal-4">💖</span>
+
+      <div class="scroll-text-content">
+        <p class="written-text">
+          {{ typedText }}<span class="pen-icon" *ngIf="isTyping">✍️</span>
+        </p>
+      </div>
+
+      <div class="letter-footer fade-in-up" *ngIf="!isTyping">
+        <button type="button" class="btn-common glow-btn surprise-next-btn" (click)="next.emit()">
+          {{ config?.nextButtonText }}
+        </button>
+      </div>
+    </div>
+
+    <div class="scroll-roller bottom-roller">
+      <div class="roller-cap"></div>
+      <div class="roller-body"></div>
+      <div class="roller-cap"></div>
+    </div>
+  </div>
+</div>

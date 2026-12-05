@@ -1,0 +1,101 @@
+<div class="screen-overlay vault-screen">
+  <!-- ANIMATED BACKGROUND: FLOATING BOKEH, FALLING FLOWERS & TWINKLING SPARKLES -->
+  <div class="vault-ambient-bg" aria-hidden="true">
+    <!-- Soft glowing orbs -->
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+    <span class="ambient-orb orb-3"></span>
+
+    <!-- Flowers drifting down with gentle sway -->
+    <span class="falling-flower ff-1">🌸</span>
+    <span class="falling-flower ff-2">🌷</span>
+    <span class="falling-flower ff-3">🌺</span>
+    <span class="falling-flower ff-4">✿</span>
+    <span class="falling-flower ff-5">🌸</span>
+    <span class="falling-flower ff-6">🌷</span>
+    <span class="falling-flower ff-7">❀</span>
+    <span class="falling-flower ff-8">🌸</span>
+
+    <!-- Twinkling sparkles -->
+    <span class="twinkle-sparkle sp-1">✨</span>
+    <span class="twinkle-sparkle sp-2">✦</span>
+    <span class="twinkle-sparkle sp-3">✨</span>
+    <span class="twinkle-sparkle sp-4">✧</span>
+    <span class="twinkle-sparkle sp-5">✨</span>
+    <span class="twinkle-sparkle sp-6">✦</span>
+  </div>
+
+  <div class="card-container passcode-card" [class.shake-error]="errorMessage">
+    <div class="vault-badge">✨ PRIVATE SURPRISE VAULT ✨</div>
+    <div class="lock-orb">
+      <i class="fa-solid fa-lock"></i>
+      <span class="lock-sparkle">💖</span>
+    </div>
+
+    <h2>{{ config?.title }}</h2>
+    <p class="vault-subtitle">{{ config?.subtitle }}</p>
+
+    <!-- Mode Switcher (Two Options) -->
+    <div class="mode-tabs" role="tablist">
+      <button
+        type="button"
+        class="mode-tab"
+        [class.active]="mode === 'pin'"
+        (click)="switchMode('pin')">
+        {{ config?.pinTabLabel || '🎂 6-Digit B’day PIN' }}
+      </button>
+      <button
+        type="button"
+        class="mode-tab"
+        [class.active]="mode === 'passcode'"
+        (click)="switchMode('passcode')">
+        {{ config?.secretCodeTabLabel || '🔐 Secret Code' }}
+      </button>
+    </div>
+
+    <!-- OPTION 1: 6-BOX OTP-STYLE BIRTHDAY PIN -->
+    <div *ngIf="mode === 'pin'" class="auth-panel fade-in">
+      <p class="panel-hint">{{ config?.pinHint || 'Enter your 6-digit birthday PIN' }}</p>
+
+      <div class="otp-box-row" (paste)="onPinPaste($event)">
+        <input
+          *ngFor="let digit of pinDigits; let i = index; trackBy: trackByIndex"
+          #pinInput
+          type="text"
+          inputmode="numeric"
+          maxlength="1"
+          class="otp-box"
+          [class.filled]="!!pinDigits[i]"
+          [class.box-error]="errorMessage"
+          [value]="pinDigits[i]"
+          (input)="onPinInput(i, $event)"
+          (keydown)="onPinKeyDown(i, $event)"
+          autocomplete="one-time-code" />
+      </div>
+
+      <div class="quick-actions">
+        <button type="button" class="link-btn" (click)="clearPin()">Clear PIN</button>
+      </div>
+    </div>
+
+    <!-- OPTION 2: SECRET CODE INPUT -->
+    <div *ngIf="mode === 'passcode'" class="auth-panel fade-in">
+      <input
+        type="text"
+        class="passcode-input"
+        [placeholder]="config?.placeholder"
+        [(ngModel)]="passcodeInput"
+        (input)="errorMessage = false"
+        (keyup.enter)="verify()"
+        autocomplete="off" />
+    </div>
+
+    <button type="button" class="btn-common unlock-btn" (click)="verify()">
+      <span>{{ config?.buttonText }}</span>
+    </button>
+
+    <p class="error-msg" *ngIf="errorMessage">
+      {{ mode === 'pin' ? config?.pinErrorMessage : config?.errorMessage }}
+    </p>
+  </div>
+</div>
