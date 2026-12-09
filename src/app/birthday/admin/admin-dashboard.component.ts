@@ -42,18 +42,18 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <div class="toolbar" aria-label="Search surprises">
           <span class="result-count" *ngIf="!loading">Showing {{ filteredProjects.length ? (currentPage - 1) * pageSize + 1 : 0 }}–{{ projectRangeEnd }} of {{ filteredProjects.length }}</span>
           <div class="project-tools">
-          <label class="search-box">
+          <div class="search-box">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <input type="search" placeholder="Search by name, age, or unique ID" aria-label="Search by name, age, or unique ID"
               [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" />
             <button *ngIf="searchTerm" type="button" class="clear-search" (click)="searchTerm = ''; onSearchChange()" aria-label="Clear search">×</button>
-          </label>
+          </div>
           <label class="request-filter"><select [(ngModel)]="projectTypeFilter" (ngModelChange)="onSearchChange()" aria-label="Filter projects by request type"><option value="all">All requests</option><option value="website">Website requests</option><option value="manual">Manual requests</option></select></label>
           </div>
         </div>
         <div class="project-list" aria-label="Surprise projects">
-        <article class="project-card lead-card" *ngFor="let project of pagedProjects; let i = index" [style.animationDelay.ms]="i * 45">
-          <div class="project-avatar lead-avatar">{{ project.name.slice(0, 1).toUpperCase() }}</div>
+        <article class="project-card" *ngFor="let project of pagedProjects; let i = index" [style.animationDelay.ms]="i * 45">
+          <div class="project-avatar">{{ project.name.slice(0, 1).toUpperCase() }}</div>
           <div class="project-info">
             <h2>{{ project.name }}</h2>
             <p><span *ngIf="project.age">Age {{ project.age }} · </span><span *ngIf="project.planId">{{ planFor(project.planId).name }} · </span>ID {{ project.uniqueId }}</p>
@@ -214,6 +214,94 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
     @media(max-width:760px) { .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:760px) { .toolbar { align-items:flex-start; flex-direction:column; }.project-tools { width:100%; }.search-box { flex:1 1 auto; width:auto; min-width:0; }.request-filter { flex:0 0 160px; } }
     @media(max-width:640px) { .dashboard { padding:22px 12px; }.topbar { align-items:flex-start; flex-direction:column; }.header-actions { width:100%; }.header-actions button { flex:1; justify-content:center; }.browse-content,.accordion-body { padding:10px; }.browse-summary,.dashboard-summary { padding:14px; }.toolbar { align-items:stretch; flex-direction:column; }.project-tools { align-items:stretch; flex-direction:column; }.search-box { flex:1 1 auto; width:100%; }.request-filter { flex:1 1 auto; }.request-filter select { width:100%; }.project-card { align-items:flex-start; flex-wrap:wrap; } .project-info { flex:1 1 calc(100% - 52px); }.project-info .project-contact-detail { grid-template-columns:max-content minmax(0,1fr); }.actions { width:100%; padding-left:50px; } .plan-fields { grid-template-columns:1fr 1fr; }.plan-fields .wide { grid-column:span 2; }.field-config { flex-wrap:wrap; }.analytics-heading { align-items:flex-start; flex-direction:column; }.kpi-grid { gap:8px; }.kpi-card { padding:11px; grid-template-columns:32px 1fr; }.kpi-icon { width:32px; height:32px; }.leads-heading { align-items:stretch; flex-direction:column; }.lead-tools { align-items:stretch; flex-wrap:wrap; }.lead-tools input { width:100%; flex:1 1 100%; }.lead-tools select { flex:1; }.dashboard-summary strong,.browse-summary strong { font-size:1rem; } }
+    @media (max-width: 760px) {
+      .browse-panel .toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 9px;
+      }
+
+      .browse-panel .project-tools {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 155px);
+        align-items: stretch;
+      }
+
+      .browse-panel .search-box,
+      .browse-panel .request-filter select {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+      }
+
+      .browse-panel .search-box {
+        padding-inline: 10px;
+      }
+
+      .browse-panel .search-box input,
+      .browse-panel .request-filter select {
+        font-size: 16px;
+      }
+
+      .browse-panel .clear-search {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+      }
+
+      .browse-panel .project-card {
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr);
+        align-items: start;
+        gap: 10px;
+        min-width: 0;
+        padding: 12px;
+      }
+
+      .browse-panel .project-avatar { grid-row: 1; }
+      .browse-panel .project-info { grid-column: 2; }
+      .browse-panel .project-info h2 { white-space: normal; overflow-wrap: anywhere; }
+      .browse-panel .project-contact-detail {
+        grid-template-columns: max-content minmax(0, 1fr);
+        column-gap: 8px;
+        font-size: .76rem;
+      }
+
+      .browse-panel .actions {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: auto;
+        padding: 9px 0 0;
+        border-top: 1px solid #f0e7ed;
+      }
+
+      .browse-panel .actions a {
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        padding: 8px 5px;
+        text-align: center;
+        line-height: 1.25;
+      }
+
+      .browse-panel .pagination button { width: 44px; height: 44px; }
+    }
+
+    @media (max-width: 540px) {
+      .browse-panel .project-tools { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 360px) {
+      .browse-panel .actions { grid-template-columns: minmax(0, 1fr); }
+      .browse-panel .browse-summary-meta { flex-shrink: 0; }
+      .browse-panel .project-card { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
+      .browse-panel .project-avatar { width: 30px; height: 30px; }
+    }
   `]
 })
 export class AdminDashboardComponent implements OnInit, OnDestroy {
