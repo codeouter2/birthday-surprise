@@ -13,7 +13,7 @@ type PlanId = 'premium' | 'pro-premium';
   template: `
     <main class="site-shell">
       <header class="site-header">
-        <a class="brand" routerLink="/" aria-label="Surprise Studio home"><span class="brand-mark">S</span><span>surprise studio</span></a>
+        <a class="brand" routerLink="/" aria-label="quicks-surprise home"><span class="brand-mark" aria-hidden="true">Q</span><span>quicks-surprise</span></a>
         <nav aria-label="Main navigation">
           <a href="#how-it-works">How it works</a><a href="#plans">Plans</a>
           <a routerLink="/admin/login" class="admin-link">Admin login</a>
@@ -108,7 +108,7 @@ type PlanId = 'premium' | 'pro-premium';
       </section>
       <section class="enroll-success" *ngIf="enrollmentSent" role="status"><span>✦</span><div><strong>Thanks, {{ leadName }}.</strong><p>Your plan request is saved. We’ll be in touch soon.</p></div><button type="button" (click)="enrollmentSent = false">Close</button></section>
 
-      <footer class="site-footer"><a class="brand" routerLink="/"><span class="brand-mark">S</span><span>surprise studio</span></a><span>Thoughtful surprises, made personal.</span><div><a routerLink="/admin/login">Admin</a><a routerLink="/start-surprise">Start creating</a></div></footer>
+      <footer class="site-footer"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true">Q</span><span>quicks-surprise</span></a><span>Thoughtful surprises, made personal.</span><div><a routerLink="/admin/login">Admin</a><a routerLink="/start-surprise">Start creating</a></div></footer>
     </main>
   `,
   styles: [`

@@ -4,7 +4,7 @@ import { adminGuard } from './birthday/admin/admin.guard';
 import { LandingComponent } from './birthday/landing/landing.component';
 
 export const routes: Routes = [
-  { path: '', component: LandingComponent, pathMatch: 'full' },
+  { path: '', component: LandingComponent, pathMatch: 'full', title: 'quicks-surprise' },
   {
     path: 'start-surprise',
     loadComponent: () => import('./birthday/start-surprise/start-surprise.component').then(m => m.StartSurpriseComponent)
