@@ -3,6 +3,9 @@
   <div class="letter-ambient-bg" aria-hidden="true">
     <span class="letter-orb lo-1"></span>
     <span class="letter-orb lo-2"></span>
+    <span class="letter-airmail letter-airmail-left"></span>
+    <span class="letter-airmail letter-airmail-right"></span>
+    <span class="letter-postmark">♡</span>
 
     <span class="ambient-petal ap-1">🌸</span>
     <span class="ambient-petal ap-2">🌹</span>
@@ -20,6 +23,21 @@
     (click)="openEnvelope()"
     title="Tap to open your birthday letter">
     <div class="envelope-glow-ring"></div>
+    <div class="letter-invitation" *ngIf="!isEnvelopeOpened">
+      <div class="letter-messenger" aria-hidden="true">
+        <span class="messenger-hair"></span>
+        <span class="messenger-sweater"></span>
+        <span class="messenger-face">
+          <span class="messenger-eye messenger-eye-left"></span>
+          <span class="messenger-eye messenger-eye-right"></span>
+          <span class="messenger-smile"></span>
+        </span>
+        <span class="messenger-clip"></span>
+        <span class="messenger-hand"></span>
+        <span class="messenger-spark">✦</span>
+      </div>
+      <div class="click-instruction">{{ config?.envelopePrompt }}</div>
+    </div>
     <div class="envelope-back"></div>
     <div class="envelope-paper-preview" [class.slide-up]="isEnvelopeOpened">
       <span class="preview-line pl-1"></span>
@@ -30,7 +48,6 @@
     <div class="envelope-flap" [class.opened]="isEnvelopeOpened"></div>
     <div class="envelope-content-overlay" *ngIf="!isEnvelopeOpened">
       <div class="seal-heart">💌</div>
-      <div class="click-instruction">{{ config?.envelopePrompt }}</div>
     </div>
   </div>
 
@@ -52,6 +69,9 @@
         <p class="written-text">
           {{ typedText }}<span class="pen-icon" *ngIf="isTyping">✍️</span>
         </p>
+        <button type="button" class="letter-skip-typing" *ngIf="isTyping" (click)="showFullLetter()">
+          <span aria-hidden="true">↓</span> Read the full letter now
+        </button>
       </div>
 
       <div class="letter-footer fade-in-up" *ngIf="!isTyping">

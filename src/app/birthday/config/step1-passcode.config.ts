@@ -1,4 +1,5 @@
 export const STEP1_PASSCODE_CONFIG = {
+  backgroundMusicUrl: '',
   birthdayPin: '100999', // 6-digit Birthday PIN (DDMMYY)
   correctPasscode: 'tulip', // Customize your secret code here
   defaultMode: 'pin' as 'pin' | 'passcode', // 'pin' or 'passcode'

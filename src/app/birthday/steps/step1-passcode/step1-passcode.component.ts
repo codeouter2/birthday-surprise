@@ -33,12 +33,11 @@ export class Step1PasscodeComponent implements OnInit, AfterViewInit {
   errorMessage = false;
 
   ngOnInit(): void {
-    const pinLength = String(this.config?.birthdayPin ?? '').length || 6;
+    const pinLength = String(this.config?.correctPin ?? this.config?.birthdayPin ?? '').length || 6;
     this.pinDigits = new Array(pinLength).fill('');
 
-    if (this.config?.defaultMode === 'passcode') {
-      this.mode = 'passcode';
-    }
+    this.mode = this.config?.defaultMode === 'passcode' ? 'passcode' : 'pin';
+    this.syncModeWithConfig();
   }
 
   ngAfterViewInit(): void {
@@ -49,6 +48,18 @@ export class Step1PasscodeComponent implements OnInit, AfterViewInit {
 
   trackByIndex(index: number): number {
     return index;
+  }
+
+  private syncModeWithConfig(): void {
+    if (this.mode === 'pin' && this.config?.pinEnabled === false && this.config?.passcodeEnabled !== false) {
+      this.mode = 'passcode';
+    } else if (
+      this.mode === 'passcode' &&
+      this.config?.passcodeEnabled === false &&
+      this.config?.pinEnabled !== false
+    ) {
+      this.mode = 'pin';
+    }
   }
 
   switchMode(nextMode: UnlockMode): void {
@@ -130,8 +141,8 @@ export class Step1PasscodeComponent implements OnInit, AfterViewInit {
   }
 
   verify(): void {
-    const expectedPin = String(this.config?.birthdayPin ?? '').trim();
-    const expectedPasscode = String(this.config?.correctPasscode ?? '').trim().toLowerCase();
+    const expectedPin = String(this.config?.correctPin ?? this.config?.birthdayPin ?? '').trim();
+    const expectedPasscode = String(this.config?.correctPasscode ?? '').trim();
 
     if (this.mode === 'pin') {
       const enteredPin = this.pinDigits.join('').trim();
@@ -144,10 +155,10 @@ export class Step1PasscodeComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    const enteredPasscode = this.passcodeInput.trim().toLowerCase();
+    const enteredPasscode = this.passcodeInput.trim();
     if (
-      (expectedPasscode && enteredPasscode === expectedPasscode) ||
-      (expectedPin && enteredPasscode === expectedPin)
+      (expectedPasscode && enteredPasscode.toLowerCase() === expectedPasscode.toLowerCase()) ||
+      (this.config?.pinEnabled !== false && expectedPin && enteredPasscode === expectedPin)
     ) {
       this.errorMessage = false;
       this.unlocked.emit();

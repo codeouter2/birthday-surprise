@@ -40,14 +40,20 @@
       <button
         type="button"
         class="mode-tab"
+        *ngIf="config?.pinEnabled !== false"
         [class.active]="mode === 'pin'"
+        [attr.aria-selected]="mode === 'pin'"
+        [disabled]="config?.pinEnabled === false"
         (click)="switchMode('pin')">
         {{ config?.pinTabLabel || '🎂 6-Digit B’day PIN' }}
       </button>
       <button
         type="button"
         class="mode-tab"
+        *ngIf="config?.passcodeEnabled !== false"
         [class.active]="mode === 'passcode'"
+        [attr.aria-selected]="mode === 'passcode'"
+        [disabled]="config?.passcodeEnabled === false"
         (click)="switchMode('passcode')">
         {{ config?.secretCodeTabLabel || '🔐 Secret Code' }}
       </button>

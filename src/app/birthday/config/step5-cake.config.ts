@@ -4,5 +4,6 @@ export const STEP5_CAKE_CONFIG = {
   celebrationTitle: 'Happy Birthday, Vaishu! 🎉',
   celebrationSubtext: 'May every single wish you made today come true.',
   celebrationQuote: '“Here’s to another year of laughter, adventures, and unforgettable memories.”',
-  nextButtonText: 'See Our Cute Moments 📸'
+  nextButtonText: 'See Our Cute Moments 📸',
+  songUrl: '/hbd.mp3'
 };

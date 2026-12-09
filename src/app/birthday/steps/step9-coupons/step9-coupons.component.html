@@ -12,14 +12,14 @@
   </div>
 
   <div class="card-container coupons-card">
-    <div class="card-badge">{{ config?.badgeText }}</div>
-    <h2 class="coupons-title">{{ config?.title }}</h2>
-    <p class="coupons-subtitle">{{ config?.subtitle }}</p>
+    <div class="card-badge">{{ config.badgeText }}</div>
+    <h2 class="coupons-title">{{ config.title }}</h2>
+    <p class="coupons-subtitle">{{ config.subtitle }}</p>
 
     <div class="coupons-grid">
       <div
         class="coupon-ticket"
-        *ngFor="let coupon of config?.coupons; let i = index"
+        *ngFor="let coupon of config.coupons; let i = index"
         [attr.data-theme]="i % 4"
         [class.claimed]="!!claimed[i]"
         (click)="claim(i, $event)"
@@ -72,7 +72,7 @@
 
     <div class="coupons-next-wrap">
       <button type="button" class="btn-common glow-btn coupons-next-btn" (click)="next.emit()">
-        {{ config?.nextButtonText }}
+        {{ config.nextButtonText }}
       </button>
     </div>
   </div>

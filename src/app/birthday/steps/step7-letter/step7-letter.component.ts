@@ -18,11 +18,12 @@ export class Step7LetterComponent implements OnDestroy {
   isTyping = false;
 
   private typingInterval: any;
+  private envelopeTimeout: any;
 
   openEnvelope(): void {
     if (this.isEnvelopeOpened) return;
     this.isEnvelopeOpened = true;
-    setTimeout(() => {
+    this.envelopeTimeout = setTimeout(() => {
       this.showFullPaper = true;
       this.startTypewriter();
     }, 900);
@@ -30,7 +31,7 @@ export class Step7LetterComponent implements OnDestroy {
 
   private startTypewriter(): void {
     const fullText: string = this.config?.letterContent || '';
-    const speed: number = this.config?.typingSpeedMs || 35;
+    const speed = Math.max(10, Number(this.config?.typingSpeedMs) || 35);
     let idx = 0;
     this.typedText = '';
     this.isTyping = true;
@@ -46,9 +47,21 @@ export class Step7LetterComponent implements OnDestroy {
     }, speed);
   }
 
+  showFullLetter(): void {
+    if (this.typingInterval) {
+      clearInterval(this.typingInterval);
+      this.typingInterval = undefined;
+    }
+    this.typedText = this.config?.letterContent || '';
+    this.isTyping = false;
+  }
+
   ngOnDestroy(): void {
     if (this.typingInterval) {
       clearInterval(this.typingInterval);
+    }
+    if (this.envelopeTimeout) {
+      clearTimeout(this.envelopeTimeout);
     }
   }
 }

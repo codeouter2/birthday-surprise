@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, Input, ElementRef, ViewChild, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BIRTHDAY_CONFIG } from './config';
 
@@ -44,12 +44,16 @@ interface BurstParticle {
   styleUrls: ['./birthday.css']
 })
 export class BirthdayComponent {
-  config = BIRTHDAY_CONFIG;
-  currentStep = 1;
+  @Input() config = BIRTHDAY_CONFIG;
+  @Input() currentStep = 1;
+  @Input() enabledSteps: number[] = [1,2,3,4,5,6,7,8,9,10];
+  advance(): void { this.currentStep = this.enabledSteps.find(n => n > this.currentStep) ?? 11; }
 
   // Audio State
   isMuted = false;
   activeTrack: 'bg' | 'hbd' | 'gallery' = 'bg';
+  private failedBackgroundMusicUrl = '';
+  private backgroundPlaybackRequested = false;
 
   // Step 5: Cake State
   isCandleBlown = false;
@@ -60,6 +64,24 @@ export class BirthdayComponent {
 
   @ViewChild('bgMusic') bgMusicRef!: ElementRef<HTMLAudioElement>;
   @ViewChild('hbdSong') hbdSongRef!: ElementRef<HTMLAudioElement>;
+
+  get backgroundMusicUrl(): string {
+    const customUrl = this.config.step1Passcode.backgroundMusicUrl;
+    return typeof customUrl === 'string' && customUrl.trim() && customUrl.trim() !== this.failedBackgroundMusicUrl
+      ? customUrl.trim()
+      : this.config.audio.backgroundMusicUrl;
+  }
+
+  fallbackBackgroundMusic(): void {
+    const audio = this.bgMusicRef?.nativeElement;
+    const failedUrl = audio?.getAttribute('src');
+    if (!audio || !failedUrl || failedUrl === this.config.audio.backgroundMusicUrl) return;
+    this.failedBackgroundMusicUrl = failedUrl;
+    audio.src = this.config.audio.backgroundMusicUrl;
+    if (this.backgroundPlaybackRequested && this.activeTrack === 'bg' && !this.isMuted) {
+      this.playAudio(this.bgMusicRef);
+    }
+  }
 
   toggleMute(): void {
     this.isMuted = !this.isMuted;
@@ -77,6 +99,7 @@ export class BirthdayComponent {
 
   private playAudio(ref?: ElementRef<HTMLAudioElement>): void {
     if (!ref?.nativeElement) return;
+    if (ref === this.bgMusicRef) this.backgroundPlaybackRequested = true;
     ref.nativeElement.muted = this.isMuted;
     ref.nativeElement.play().catch(() => {});
   }
@@ -88,21 +111,25 @@ export class BirthdayComponent {
   }
 
   onPasscodeUnlocked(): void {
-    this.currentStep = 2;
+    this.advance();
     this.activeTrack = 'bg';
     this.playAudio(this.bgMusicRef);
   }
 
+  fallbackBirthdaySong(): void {
+    if (this.config?.step5Cake) this.config.step5Cake.songUrl = '/hbd.mp3';
+  }
+
   goToBalloonScreen(): void {
-    this.currentStep = 3;
+    this.advance();
   }
 
   afterBalloonsNext(): void {
-    this.currentStep = this.config.meta.features.enableBouquet ? 4 : 5;
+    this.advance();
   }
 
   afterBouquetNext(): void {
-    this.currentStep = 5;
+    this.advance();
   }
 
   blowOutCandle(): void {
@@ -125,33 +152,23 @@ export class BirthdayComponent {
     this.activeTrack = 'bg';
     this.playAudio(this.bgMusicRef);
 
-    if (this.config.meta.features.enableMoments && this.config.step6Moments.photos.length > 0) {
-      this.currentStep = 6;
-    } else {
-      this.currentStep = 7;
-    }
+    this.advance();
   }
 
   goToLetterScreen(): void {
-    this.currentStep = 7;
+    this.advance();
   }
 
   afterLetterNext(): void {
-    if (this.config.step8Proposal.enabled) {
-      this.currentStep = 8;
-    } else if (this.config.meta.features.enableCoupons) {
-      this.currentStep = 9;
-    } else {
-      this.currentStep = 10;
-    }
+    this.advance();
   }
 
   afterProposalNext(): void {
-    this.currentStep = this.config.meta.features.enableCoupons ? 9 : 10;
+    this.advance();
   }
 
   goToFinalScreen(): void {
-    this.currentStep = 10;
+    this.advance();
   }
 
   onGalleryOpened(): void {

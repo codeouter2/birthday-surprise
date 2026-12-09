@@ -1,0 +1,423 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { NavigationStart, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { AdminAuthService } from '../services/admin-auth.service';
+import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTRY, SurpriseProject, SurpriseRtdbService } from '../services/birthday-project.service';
+
+@Component({
+  selector: 'app-admin-dashboard',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
+  template: `
+    <main class="dashboard">
+      <header class="topbar">
+        <div><span class="eyebrow">SURPRISE STUDIO</span><h1>Launch surprises</h1></div>
+        <div class="header-actions">
+          <button type="button" class="new-surprise" (click)="createSurprise()"><i class="fa-solid fa-plus" aria-hidden="true"></i> Manual Setup Surprise</button>
+          <button type="button" class="signout" (click)="logout()">Sign out</button>
+        </div>
+      </header>
+      <p class="notice error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+      <section class="analytics" aria-label="Admin analytics overview">
+        <div class="analytics-heading"><div><span class="eyebrow">OVERVIEW</span><h2>Performance at a glance</h2></div><span class="analytics-updated">Live totals from your records</span></div>
+        <div class="kpi-grid">
+          <article class="kpi-card"><span class="kpi-icon rose"><i class="fa-solid fa-gift" aria-hidden="true"></i></span><span class="kpi-label">Surprises created</span><strong>{{ projects.length }}</strong><small>All saved surprise projects</small></article>
+          <article class="kpi-card"><span class="kpi-icon lilac"><i class="fa-solid fa-users" aria-hidden="true"></i></span><span class="kpi-label">Plan requests</span><strong>{{ enrollments.length }}</strong><small>{{ paidEnrollments }} payment-approved</small></article>
+          <article class="kpi-card"><span class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i></span><span class="kpi-label">Payments approved</span><strong>₹{{ paidRevenue }}</strong><small>Marked paid in the admin dashboard</small></article>
+          <article class="kpi-card"><span class="kpi-icon amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span><span class="kpi-label">Awaiting payment</span><strong>{{ pendingPayments }}</strong><small>{{ paymentRate }}% of requests approved</small></article>
+        </div>
+        <div class="plan-breakdown">
+          <div class="breakdown-title"><strong>Plan request mix</strong><span>{{ enrollments.length }} total</span></div>
+          <div class="plan-mix" *ngFor="let plan of plans">
+            <div><span>{{ plan.name }}</span><strong>{{ planRequestCount(plan.id) }}</strong></div>
+            <div class="mix-track"><span [style.width.%]="planRequestShare(plan.id)"></span></div>
+          </div>
+        </div>
+      </section>
+      <details class="browse-panel dashboard-accordion" aria-label="Browse surprises">
+        <summary class="browse-summary dashboard-summary"><span><small class="eyebrow">PROJECTS</small><strong>Surprise setups</strong></span><span class="browse-summary-meta accordion-meta">{{ projects.length }} surprises <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
+        <div class="browse-content accordion-body">
+        <div class="toolbar" aria-label="Search surprises">
+          <span class="result-count" *ngIf="!loading">Showing {{ filteredProjects.length ? (currentPage - 1) * pageSize + 1 : 0 }}–{{ projectRangeEnd }} of {{ filteredProjects.length }}</span>
+          <div class="project-tools">
+          <label class="search-box">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" placeholder="Search by name, age, or unique ID" aria-label="Search by name, age, or unique ID"
+              [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" />
+            <button *ngIf="searchTerm" type="button" class="clear-search" (click)="searchTerm = ''; onSearchChange()" aria-label="Clear search">×</button>
+          </label>
+          <label class="request-filter"><select [(ngModel)]="projectTypeFilter" (ngModelChange)="onSearchChange()" aria-label="Filter projects by request type"><option value="all">All requests</option><option value="website">Website requests</option><option value="manual">Manual requests</option></select></label>
+          </div>
+        </div>
+        <div class="project-list" aria-label="Surprise projects">
+        <article class="project-card lead-card" *ngFor="let project of pagedProjects; let i = index" [style.animationDelay.ms]="i * 45">
+          <div class="project-avatar lead-avatar">{{ project.name.slice(0, 1).toUpperCase() }}</div>
+          <div class="project-info">
+            <h2>{{ project.name }}</h2>
+            <p><span *ngIf="project.age">Age {{ project.age }} · </span><span *ngIf="project.planId">{{ planFor(project.planId).name }} · </span>ID {{ project.uniqueId }}</p>
+            <div class="project-contact-detail"><span class="contact-label">Email</span><span class="contact-value">{{ projectEmail(project) || 'Not provided' }}</span><span class="contact-label">Phone</span><span class="contact-value">{{ projectPhone(project) || 'Not provided' }}</span></div>
+            <small class="project-source-detail" *ngIf="project.isManual && project.planId">Manual setup · {{ planFor(project.planId).name }} · ₹{{ planFor(project.planId).price }}</small>
+            <small class="project-updated">Updated {{ project.updatedAt | date:'medium' }}</small>
+          </div>
+          <div class="actions">
+            <a [routerLink]="['/forms', project.uniqueId]">Configure steps</a>
+            <a class="launch" [routerLink]="['/launch', project.uniqueId]" target="_blank" rel="noopener noreferrer">Open launch ↗</a>
+          </div>
+        </article>
+        <div class="empty" *ngIf="!loading && filteredProjects.length === 0">{{ searchTerm || projectTypeFilter !== 'all' ? 'No surprises match these filters.' : 'No surprise projects found.' }}</div>
+        <div class="empty" *ngIf="loading">Loading surprises…</div>
+        </div>
+      <nav class="pagination" aria-label="Project pages" *ngIf="pageCount > 1">
+        <button type="button" (click)="changePage(currentPage - 1)" [disabled]="currentPage === 1" aria-label="Previous page">←</button>
+        <span>Page {{ currentPage }} of {{ pageCount }}</span>
+        <button type="button" (click)="changePage(currentPage + 1)" [disabled]="currentPage === pageCount" aria-label="Next page">→</button>
+      </nav>
+        </div>
+      </details>
+      <details class="dashboard-accordion leads-section">
+        <summary class="dashboard-summary"><span><small class="eyebrow">PLAN REQUESTS</small><strong>People to follow up with</strong></span><span class="accordion-meta">{{ enrollments.length }} requests<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
+        <div class="accordion-body">
+        <div class="leads-heading"><span class="lead-count">Showing {{ filteredEnrollments.length ? (leadPage - 1) * leadPageSize + 1 : 0 }}–{{ leadRangeEnd }} of {{ filteredEnrollments.length }}</span><div class="lead-tools"><input type="search" [(ngModel)]="leadSearch" (ngModelChange)="onLeadFilterChange()" placeholder="Search name, email, phone" aria-label="Search plan requests"/><select [(ngModel)]="leadSourceFilter" (ngModelChange)="onLeadFilterChange()" aria-label="Filter request type"><option value="all">All requests</option><option value="website">Website requests</option><option value="manual">Manual requests</option><option value="addons">Step add-ons</option></select><select [(ngModel)]="leadPlanFilter" (ngModelChange)="onLeadFilterChange()" aria-label="Filter plan"><option value="all">All plans</option><option *ngFor="let plan of plans" [value]="plan.id">{{ plan.name }}</option></select><select [(ngModel)]="leadPaymentFilter" (ngModelChange)="onLeadFilterChange()" aria-label="Filter payment status"><option value="all">All payments</option><option value="paid">Paid</option><option value="pending">Pending</option></select></div></div>
+        <p class="step-addon-message" [class.error]="stepAddonError" *ngIf="stepAddonMessage" role="status">{{ stepAddonMessage }}</p>
+        <article class="lead-card" *ngFor="let lead of pagedEnrollments; let i = index" [style.animationDelay.ms]="i * 55">
+          <div class="lead-avatar">{{ lead.name.slice(0, 1).toUpperCase() }}</div>
+          <div class="lead-info"><h3>{{ lead.name }}</h3><p><a [href]="'mailto:' + lead.email">{{ lead.email }}</a><span>·</span><a [href]="'tel:' + lead.phone">{{ lead.phone }}</a></p></div>
+          <div class="lead-plan"><strong>{{ planFor(lead.plan).name }}</strong><span>₹{{ lead.price }} · {{ planFor(lead.plan).duration }}</span><small *ngFor="let answer of customFieldEntries(lead)">{{ answer[0] }}: {{ answer[1] }}</small><small class="lead-total" *ngIf="stepAddOnTotal(lead)">Total paid: ₹{{ totalPaid(lead) }}</small></div>
+          <button *ngIf="stepAddOnEntries(lead).length" type="button" class="extra-steps-button" (click)="openStepAddOnDialog(lead)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Extra steps <span>{{ stepAddOnEntries(lead).length }}</span></button>
+                    <button type="button" class="payment-toggle" [class.paid]="lead.paymentDone" (click)="togglePayment(lead)">{{ lead.paymentDone ? 'Payment received' : 'Mark paid' }}</button>
+          <time>{{ lead.submittedAt | date:'mediumDate' }}</time>
+        </article>
+        <div class="empty" *ngIf="!loading && filteredEnrollments.length === 0">{{ enrollments.length ? 'No requests match these filters.' : 'No plan requests yet.' }}</div>
+        <nav class="pagination" aria-label="Plan request pages" *ngIf="leadPageCount > 1"><button type="button" (click)="changeLeadPage(leadPage - 1)" [disabled]="leadPage === 1" aria-label="Previous requests page">←</button><span>Page {{ leadPage }} of {{ leadPageCount }}</span><button type="button" (click)="changeLeadPage(leadPage + 1)" [disabled]="leadPage === leadPageCount" aria-label="Next requests page">→</button></nav>
+        </div>
+      </details>
+      <details class="dashboard-accordion plan-settings">
+        <summary class="dashboard-summary"><span><small class="eyebrow">CONFIGURATION</small><strong>Plans & enrollment fields</strong></span><span class="accordion-meta">{{ plans.length }} plans<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
+        <div class="accordion-body">
+        <div class="leads-heading"><span class="lead-count">Manage public plan details and enrollment fields</span><button type="button" class="new-surprise" (click)="savePlanSettings()" [disabled]="savingPlans">{{ savingPlans ? 'Saving…' : 'Save plans' }}</button></div>
+        <details class="plan-accordion" *ngFor="let plan of plans">
+          <summary><span>{{ plan.name }}</span><small>₹{{ plan.price }} · {{ plan.duration }} · Up to {{ plan.maxSteps }} steps</small></summary>
+          <div class="plan-editor">
+            <div class="plan-fields"><label>Plan name<input [(ngModel)]="plan.name" /></label><label>Price (₹)<input type="number" min="0" [(ngModel)]="plan.price" /></label><label>Duration<input [(ngModel)]="plan.duration" /></label><label>Maximum steps<input type="number" min="1" [max]="10" [(ngModel)]="plan.maxSteps" /></label><label class="wide">Description<input [(ngModel)]="plan.description" /></label></div>
+            <div class="custom-config"><strong>Extra enrollment fields</strong><div class="field-config" *ngFor="let field of plan.fields"><input [(ngModel)]="field.label" placeholder="Field label e.g. Relation"/><select [(ngModel)]="field.type"><option value="text">Text</option><option value="email">Email</option><option value="tel">Phone</option><option value="number">Number</option></select><label class="required-check"><input type="checkbox" [(ngModel)]="field.required"/> Required</label><button type="button" (click)="removeField(plan, field.key)">Remove</button></div><button type="button" class="add-field" (click)="addField(plan)">+ Add enrollment field</button></div>
+          </div>
+        </details>
+        <p class="notice" *ngIf="planMessage">{{ planMessage }}</p>
+        </div>
+      </details>
+        <div class="addon-modal-backdrop" *ngIf="selectedAddOnLead" (click)="closeStepAddOnDialog()" role="presentation">
+          <section class="addon-modal" role="dialog" aria-modal="true" aria-labelledby="addon-dialog-title" (click)="$event.stopPropagation()">
+            <button type="button" class="addon-modal-close" (click)="closeStepAddOnDialog()" aria-label="Close extra step requests">×</button>
+            <span class="addon-modal-kicker">STEP ADD-ON REQUEST</span>
+            <h2 id="addon-dialog-title">Extra steps for {{ selectedAddOnLead.name }}</h2>
+            <p class="addon-modal-email">{{ selectedAddOnLead.email }} · {{ planFor(selectedAddOnLead.plan).name }}</p>
+            <article class="addon-request-card" *ngFor="let addOn of stepAddOnEntries(selectedAddOnLead)">
+              <div class="addon-request-heading"><span><strong>{{ addOn.stepIds.length }} additional {{ addOn.stepIds.length === 1 ? 'step' : 'steps' }}</strong><small>₹50 per step</small></span><strong class="addon-request-price">₹{{ addOn.amount }}</strong></div>
+              <p class="addon-request-steps">{{ stepAddOnTitle(addOn) }}</p>
+              <div class="addon-request-footer"><span class="addon-status" [class.is-paid]="addOn.status === 'paid'">{{ addOn.status === 'paid' ? 'Payment received · steps unlocked' : 'Payment pending' }}</span><div class="addon-actions"><button *ngIf="addOn.status === 'pending'" type="button" (click)="markStepAddOnPaid(selectedAddOnLead, addOn)">Mark payment received · &#8377;{{ addOn.amount }}</button><button *ngIf="addOn.status === 'pending'" type="button" class="addon-secondary" (click)="cancelStepAddOn(selectedAddOnLead, addOn)">Cancel request &amp; release steps</button><button *ngIf="addOn.status === 'paid'" type="button" class="addon-secondary" (click)="undoStepAddOnPayment(selectedAddOnLead, addOn)">Undo payment &amp; return steps</button></div></div>
+            </article>
+            <p class="addon-empty" *ngIf="!stepAddOnEntries(selectedAddOnLead).length">This request was cancelled. The extra steps are released and available for a new selection.</p>
+            <footer class="addon-modal-total"><span>Total received</span><strong>₹{{ totalPaid(selectedAddOnLead) }}</strong></footer>
+          </section>
+        </div>
+    </main>
+  `,
+  styles: [`
+    .dashboard { min-height:100vh; padding:36px 20px; background:radial-gradient(ellipse at 12% 0%,#fff 0,#faf5f8 38%,#f1eaf0 100%); color:#291b28; }
+    .topbar,.browse-panel,.analytics { width:min(100%,1200px); margin-left:auto; margin-right:auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:23px; }
+    .header-actions { display:flex; align-items:center; gap:9px; }
+    .eyebrow { color:#8f3c66; font-size:.7rem; font-weight:800; letter-spacing:.14em; }
+    h1 { margin:5px 0 0; font-size:1.8rem; letter-spacing:-.04em; }
+    .signout { padding:9px 14px; border:1px solid #e4d7e0; border-radius:10px; background:white; color:#633d56; font-weight:700; cursor:pointer; }
+    .new-surprise { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border:0; border-radius:10px; background:linear-gradient(135deg,#985074,#71304f); color:white; font-weight:700; box-shadow:0 6px 16px #71304f24; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease; }
+    .new-surprise:hover { transform:translateY(-1px); box-shadow:0 9px 20px #71304f30; }
+    .browse-panel { box-sizing:border-box; padding:0; border:1px solid #e8dce5; border-radius:20px; background:linear-gradient(140deg,#fff,#fbf7fa); box-shadow:0 14px 36px #39223810,0 2px 6px #39223807; animation:control-in .45s cubic-bezier(.2,.75,.25,1) both; overflow:hidden; }
+    .browse-summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:17px 20px; cursor:pointer; list-style:none; }.browse-summary::-webkit-details-marker { display:none; }.browse-summary>span:first-child { display:grid; gap:4px; }.browse-summary small { color:#9a6682; font-size:.66rem; font-weight:850; letter-spacing:.13em; }.browse-summary strong { color:#392c38; font:500 1.15rem Georgia,serif; }.browse-summary-meta { display:flex; align-items:center; gap:12px; color:#776873; font-size:.78rem; font-weight:700; }.browse-summary-meta i { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#f7eaf1; color:#8f3c66; font-size:.68rem; transition:transform .2s ease; }.browse-panel[open] .browse-summary-meta i { transform:rotate(180deg); }.browse-content { padding:14px; border-top:1px solid #f0e7ed; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; min-width:0; }
+    .project-tools { display:flex; align-items:center; gap:10px; min-width:0; }
+    .request-filter { display:block; flex:0 0 160px; min-width:0; }.request-filter select { width:100%; min-width:0; min-height:46px; padding:0 30px 0 12px; border:1px solid #e6dce4; border-radius:11px; background:#fff; color:#594957; font:inherit; font-size:.78rem; font-weight:600; cursor:pointer; }
+    .search-box { display:flex; align-items:center; gap:10px; flex:0 1 270px; width:270px; min-width:190px; min-height:46px; padding:0 14px; border:1px solid #e6dce4; border-radius:12px; background:#fff; color:#8f3c66; box-shadow:inset 0 1px 2px #39223808; transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease; }
+    .search-box:focus-within { transform:translateY(-1px); border-color:#bd8ba7; box-shadow:0 0 0 4px #8f3c6610,0 8px 24px #3922380d; }
+    .search-box input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#291b28; font:inherit; font-size:.88rem; }
+    .clear-search { width:27px; height:27px; border:0; border-radius:8px; background:#f6edf2; color:#71304f; font-size:1.15rem; cursor:pointer; }
+    .result-count { color:#776873; font-size:.8rem; font-weight:650; white-space:nowrap; }
+    .project-list { display:grid; gap:12px; margin-top:12px; }
+    .project-list .project-card { margin-bottom:0; }
+    .project-card { display:flex; align-items:center; gap:12px; padding:13px; border:1px solid #e8dce5; border-radius:14px; background:#fff; box-shadow:0 5px 16px #39223808; animation:card-in .3s ease both; transition:border-color .18s ease,box-shadow .18s ease; }
+    .project-card:hover { border-color:#e8dce5; box-shadow:0 8px 20px #3922380c; }
+    .project-avatar { display:grid; place-items:center; width:38px; height:38px; flex:none; border-radius:12px; background:#f7eaf1; color:#8f3c66; font-size:.95rem; font-weight:800; }
+    .project-info { min-width:0; flex:1; }
+    .project-info h2 { overflow:hidden; margin:0 0 4px; color:#392c38; font-size:.88rem; text-overflow:ellipsis; white-space:nowrap; }
+    .project-info p,.project-info small { margin:0; color:#776873; font-size:.78rem; }
+    .project-info p,.project-info .project-source-detail { display:none; }.project-info .project-contact-detail { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr); align-items:baseline; gap:4px 8px; margin-top:5px; color:#776873; font-size:.75rem; line-height:1.45; }.contact-label { color:#968994; font-size:.68rem; font-weight:750; }.contact-value { min-width:0; overflow-wrap:anywhere; }.project-info .project-updated { display:block; margin-top:4px; color:#928591; font-size:.72rem; line-height:1.4; }
+    .project-info p span { margin:0 5px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .actions a { padding:8px 11px; border:1px solid #e7d9e2; border-radius:9px; color:#71304f; font-size:.78rem; font-weight:700; text-decoration:none; transition:transform .18s ease,background .18s ease,box-shadow .18s ease; }
+    .actions a:hover { transform:translateY(-1px); background:#f8eff4; box-shadow:0 4px 10px #39223810; }
+    .actions .launch { border-color:#8f3c66; background:linear-gradient(135deg,#985074,#71304f); color:white; box-shadow:0 5px 12px #71304f20; }
+    .actions .launch:hover { background:linear-gradient(135deg,#a35c80,#7a3858); }
+    .empty { padding:28px; border:1px dashed #d9c9d5; border-radius:14px; color:#776873; text-align:center; }
+    .notice.error { width:min(100%,920px); margin:0 auto 14px; color:#a1284c; }
+    .analytics { margin-bottom:22px; animation:control-in .4s ease both; }.analytics-heading { display:flex; align-items:end; justify-content:space-between; gap:12px; margin-bottom:12px; }.analytics-heading h2 { margin:5px 0 0; color:#392c38; font-family:Georgia,serif; font-size:1.3rem; }.analytics-updated { color:#887c87; font-size:.72rem; }.kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }.kpi-card { display:grid; grid-template-columns:38px 1fr; align-items:center; gap:3px 10px; min-height:100px; padding:14px; border:1px solid #eadfe7; border-radius:16px; background:linear-gradient(145deg,#fff,#fdfafd); box-shadow:0 8px 20px #3922380b; transition:transform .2s ease,box-shadow .2s ease; }.kpi-card:hover { transform:translateY(-2px); box-shadow:0 13px 27px #39223812; }.kpi-icon { grid-row:span 3; display:grid; place-items:center; width:38px; height:38px; border-radius:12px; }.kpi-icon.rose { background:#f9e7ef; color:#9c4a70; }.kpi-icon.lilac { background:#eee9f8; color:#735d9b; }.kpi-icon.green { background:#e6f3eb; color:#43815d; }.kpi-icon.amber { background:#fbf0db; color:#9e762d; }.kpi-label { color:#827580; font-size:.7rem; font-weight:650; }.kpi-card strong { color:#332431; font-size:1.35rem; line-height:1.1; }.kpi-card small { color:#988d97; font-size:.66rem; }.plan-breakdown { margin-top:12px; padding:14px 17px; border:1px solid #eadfe7; border-radius:15px; background:#fff; box-shadow:0 5px 16px #39223808; }.breakdown-title,.plan-mix>div:first-child { display:flex; justify-content:space-between; gap:12px; }.breakdown-title { margin-bottom:10px; color:#554451; font-size:.77rem; }.breakdown-title span { color:#938792; font-size:.7rem; }.plan-mix { display:grid; gap:5px; margin-top:9px; color:#756775; font-size:.71rem; }.plan-mix strong { color:#483843; }.mix-track { height:6px; overflow:hidden; border-radius:99px; background:#f3edf1; }.mix-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#c47a9b,#83506f); transition:width .35s ease; }
+    .pagination { display:flex; justify-content:center; align-items:center; gap:14px; margin:13px auto 0; color:#776873; font-size:.82rem; }
+    .pagination button { display:grid; place-items:center; width:34px; height:34px; border:1px solid #e4d7e0; border-radius:10px; background:#fff; color:#71304f; cursor:pointer; }
+    .pagination button:disabled { opacity:.42; cursor:default; }
+    .leads-section,.plan-settings { width:min(100%,1200px); margin:16px auto 0; }
+    .dashboard-accordion { box-sizing:border-box; border:1px solid #e8dce5; border-radius:20px; background:linear-gradient(140deg,#fff,#fbf7fa); box-shadow:0 10px 28px #3922380b; overflow:hidden; animation:control-in .4s ease both; transition:border-color .2s ease,box-shadow .22s ease,transform .22s ease; }.dashboard-accordion:hover { border-color:#dfc7d7; box-shadow:0 15px 34px #39223812; }.dashboard-summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:17px 20px; cursor:pointer; list-style:none; transition:background .18s ease; }.dashboard-summary:hover { background:#fdf9fc; }.dashboard-summary::-webkit-details-marker { display:none; }.dashboard-summary>span:first-child { display:grid; gap:4px; }.dashboard-summary strong { color:#392c38; font:500 1.15rem Georgia,serif; }.accordion-meta { display:flex; align-items:center; gap:12px; color:#776873; font-size:.78rem; font-weight:700; white-space:nowrap; }.accordion-meta i { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#f7eaf1; color:#8f3c66; font-size:.68rem; transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s ease; }.dashboard-accordion[open]>.dashboard-summary .accordion-meta i { transform:rotate(180deg); background:#f0dfeb; }.accordion-body { padding:14px; border-top:1px solid #f0e7ed; animation:content-in .3s ease both; }
+    .leads-heading { display:flex; align-items:end; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .lead-tools { display:flex; align-items:center; gap:8px; }.lead-tools input,.lead-tools select { min-width:0; min-height:40px; padding:9px 11px; border:1px solid #e4d7e0; border-radius:9px; background:#fff; color:#594957; font:inherit; font-size:.72rem; }.lead-tools input { width:190px; }.lead-tools select { cursor:pointer; }.lead-tools select:last-of-type { min-width:125px; }
+    .leads-heading h2 { margin:5px 0 0; color:#392c38; font-family:Georgia,serif; font-size:1.35rem; }
+    .lead-count { color:#776873; font-size:.78rem; }
+    .lead-card { display:grid; grid-template-columns:38px minmax(180px,1.25fr) minmax(135px,.75fr) auto auto; align-items:center; gap:12px; margin-bottom:9px; padding:15px; border:1px solid #e8dce5; border-radius:14px; background:#fff; box-shadow:0 5px 16px #39223808; animation:card-in .38s cubic-bezier(.2,.75,.25,1) both; transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+    .lead-card:hover,.project-card:hover { transform:translateY(-2px); border-color:#d9bfd0; box-shadow:0 12px 24px #39223812; }
+    .lead-avatar { display:grid; place-items:center; width:38px; height:38px; flex:none; border-radius:12px; background:#f7eaf1; color:#8f3c66; font-weight:800; }
+    .lead-info { min-width:0; flex:1; }
+    .lead-info h3 { margin:0 0 4px; color:#392c38; font-size:.88rem; }
+    .lead-info p { display:flex; flex-wrap:wrap; gap:8px; margin:0; color:#776873; font-size:.74rem; }
+    .lead-info a { color:#71516a; text-decoration:none; }
+    .lead-info a:hover { text-decoration:underline; }
+    .source-badge { padding:4px 7px; border-radius:99px; background:#f2edf0; color:#776873; font-size:.64rem; font-weight:750; white-space:nowrap; }.source-badge.manual { background:#f8eaf1; color:#8f3c66; }
+    .lead-plan { display:grid; gap:3px; min-width:0; color:#6c4b64; font-size:.76rem; }.lead-plan .lead-total { margin-top:3px; color:#8c315f; font-weight:800; }
+    .lead-plan span,.lead-card time { color:#887c87; font-size:.7rem; }
+    .lead-plan small { color:#776873; font-size:.68rem; }.payment-toggle { padding:8px 11px; border:1px solid #e5bfd0; border-radius:9px; background:#fff7fa; color:#8f3c66; font-size:.72rem; font-weight:750; cursor:pointer; }.payment-toggle.paid { border-color:#bfdccf; background:#f0faf4; color:#28764c; }
+    .step-addon-list { display:grid; grid-column:2 / -1; gap:8px; min-width:0; }.step-addon-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; min-width:0; padding:10px 13px; border:1px solid #ead5e4; border-radius:12px; background:linear-gradient(110deg,#fff7fb,#f8f2ff); box-shadow:inset 0 1px #fff; }.step-addon-row>span { display:grid; gap:4px; min-width:0; color:#59384f; font-size:.76rem; }.step-addon-row>span strong { overflow-wrap:anywhere; line-height:1.4; }.step-addon-row>span small { color:#8c7888; font-size:.7rem; }.step-addon-row button { min-height:36px; flex:none; padding:7px 12px; border:0; border-radius:9px; background:linear-gradient(135deg,#a34c78,#773254); color:#fff; font-size:.7rem; font-weight:750; box-shadow:0 4px 10px #71304f22; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease; }.step-addon-row button:hover { transform:translateY(-1px); box-shadow:0 7px 14px #71304f30; }.step-addon-row em { flex:none; padding:7px 10px; border:1px solid #c9e5d6; border-radius:9px; background:#f0faf4; color:#28764c; font-size:.7rem; font-style:normal; font-weight:750; }.step-addon-message { margin:0 0 10px; color:#28764c; font-size:.78rem; font-weight:700; }.step-addon-message.error { color:#a1284c; }
+    @media(max-width:760px) { .lead-card { grid-template-columns:38px minmax(0,1fr) auto; }.lead-info { grid-column:2; }.lead-plan { grid-column:2; }.payment-toggle { grid-column:2; justify-self:start; }.lead-card time { grid-column:2; margin:0; } }
+    @media(max-width:480px) { .lead-card { grid-template-columns:38px minmax(0,1fr); gap:10px; }.lead-info { grid-column:1 / -1; padding-left:48px; }.lead-plan { grid-column:1 / -1; padding-left:48px; }.payment-toggle,.lead-card time { grid-column:1 / -1; }.step-addon-row { align-items:flex-start; }.step-addon-row button,.step-addon-row em { width:100%; text-align:center; }.payment-toggle { justify-self:stretch; }.source-badge { grid-row:auto; justify-self:start; } }
+    .plan-accordion { margin:10px 0; border:1px solid #e8dce5; border-radius:14px; background:#fff; box-shadow:0 6px 16px #39223809; overflow:hidden; }.plan-accordion summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 18px; color:#392c38; font-weight:800; cursor:pointer; list-style:none; }.plan-accordion summary::-webkit-details-marker { display:none; }.plan-accordion summary:after { content:'+'; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#f7eaf1; color:#8f3c66; font-size:1rem; }.plan-accordion[open] summary:after { content:'−'; }.plan-accordion summary small { margin-left:auto; color:#887c87; font-size:.72rem; font-weight:500; }.plan-editor { padding:0 18px 18px; }.plan-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }.plan-fields label { display:grid; gap:5px; color:#776873; font-size:.72rem; font-weight:700; }.plan-fields input,.field-config>input,.field-config select { min-width:0; padding:9px; border:1px solid #e4d7e0; border-radius:8px; color:#392c38; font:inherit; }.plan-fields .wide { grid-column:span 2; }.custom-config { display:grid; gap:9px; margin-top:16px; padding-top:13px; border-top:1px solid #f0e8ee; }.custom-config>strong { font-size:.82rem; }.field-config { display:flex; align-items:center; gap:8px; }.field-config>input:first-child { flex:1; }.required-check { display:flex; align-items:center; gap:5px; color:#776873; font-size:.72rem; }.field-config button,.add-field { padding:8px 10px; border:1px solid #e4d7e0; border-radius:8px; background:#fff; color:#71304f; cursor:pointer; }.add-field { justify-self:start; }
+    .extra-steps-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:7px 11px; border:1px solid #e7c8da; border-radius:10px; background:linear-gradient(135deg,#fff7fb,#f5eafa); color:#81375e; font-size:.72rem; font-weight:800; white-space:nowrap; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }.extra-steps-button:hover { transform:translateY(-1px); border-color:#d7a9c3; box-shadow:0 6px 15px #71304f1c; }.extra-steps-button span { display:grid; place-items:center; min-width:20px; height:20px; padding:0 5px; border-radius:99px; background:#8c3e67; color:#fff; font-size:.65rem; }
+    .addon-modal-backdrop { position:fixed; z-index:1000; inset:0; display:grid; place-items:center; padding:20px; background:#25152380; backdrop-filter:blur(7px); animation:content-in .18s ease both; }.addon-modal { position:relative; width:min(100%,580px); max-height:min(84dvh,760px); overflow:auto; padding:28px; border:1px solid #f0d7e6; border-radius:22px; background:linear-gradient(145deg,#fff 0%,#fff8fc 65%,#f9f2ff 100%); box-shadow:0 24px 80px #170b1b40; animation:card-in .25s cubic-bezier(.2,.8,.2,1) both; }.addon-modal-close { position:absolute; top:16px; right:16px; display:grid; place-items:center; width:36px; height:36px; border:1px solid #ead9e4; border-radius:50%; background:#fff; color:#71304f; font-size:1.2rem; cursor:pointer; }.addon-modal-kicker { color:#a14e78; font-size:.68rem; font-weight:850; letter-spacing:.14em; }.addon-modal h2 { margin:7px 42px 4px 0; color:#372435; font:600 1.45rem Georgia,serif; }.addon-modal-email { margin:0 0 18px; color:#81717e; font-size:.82rem; overflow-wrap:anywhere; line-height:1.5; }.addon-request-card { margin-top:10px; padding:15px; border:1px solid #ead6e4; border-radius:14px; background:#fff; box-shadow:0 5px 15px #3d26360b; }.addon-request-heading,.addon-modal-total { display:flex; align-items:center; justify-content:space-between; gap:12px; }.addon-request-footer { display:grid; grid-template-columns:1fr; align-items:start; gap:12px; }.addon-request-heading { align-items:flex-start; }.addon-request-heading>span { display:grid; gap:3px; color:#4b3448; }.addon-request-heading small { color:#91818e; font-size:.72rem; }.addon-request-price { color:#8c315f; font-size:1.1rem; }.addon-request-steps { margin:12px 0; padding:11px 12px; border-radius:10px; background:linear-gradient(110deg,#fff7fb,#f8f2ff); color:#56394f; font-size:.8rem; font-weight:650; line-height:1.6; overflow-wrap:anywhere; }.addon-status { padding:6px 9px; border-radius:99px; background:#fff5e9; color:#9a6828; font-size:.7rem; font-weight:750; }.addon-status.is-paid { background:#edf8f1; color:#28764c; }.addon-actions { display:grid; grid-template-columns:1fr; gap:8px; }.addon-actions button { grid-column:1 / -1; }.addon-request-footer button { min-width:0; min-height:40px; padding:9px 11px; white-space:normal; line-height:1.35; border:0; border-radius:9px; background:linear-gradient(135deg,#a34c78,#773254); color:#fff; font-size:.72rem; font-weight:800; cursor:pointer; }.addon-request-footer button.addon-secondary { border:1px solid #e2cad8; background:#fff; color:#78465f; box-shadow:none; }.addon-request-footer button.addon-secondary:hover { background:#fff5f9; }.addon-empty { margin:14px 0 0; padding:13px; border:1px dashed #d9bfd0; border-radius:12px; background:#fffafd; color:#765a70; font-size:.8rem; line-height:1.5; }.addon-modal-total { margin-top:16px; padding-top:14px; border-top:1px solid #ecdee7; color:#776873; font-size:.8rem; }.addon-modal-total strong { color:#8c315f; font-size:1.05rem; }.addon-modal-total span { font-weight:700; }
+    @media(max-width:480px) { .addon-modal-backdrop { padding:12px; }.addon-modal { padding:22px 17px; border-radius:18px; }.addon-request-footer { align-items:stretch; flex-direction:column; }.addon-actions { display:grid; grid-template-columns:1fr; }.addon-request-footer button { width:100%; } }
+    @keyframes card-in { from { opacity:0; transform:translateY(10px) scale(.992); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes control-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes content-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+    .new-surprise:focus-visible,.signout:focus-visible,.actions a:focus-visible,.pagination button:focus-visible,.payment-toggle:focus-visible,.dashboard-summary:focus-visible { outline:3px solid #b9769a66; outline-offset:3px; }
+    .lead-card { min-width:0; }.lead-info,.lead-plan { min-width:0; overflow-wrap:anywhere; }.lead-info a { overflow-wrap:anywhere; }
+    @media(max-width:640px) {
+      .dashboard { padding:18px 12px 30px; overflow-x:hidden; }
+      .topbar { gap:14px; margin-bottom:18px; }.topbar h1 { font-size:1.55rem; }.header-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }.header-actions button { min-height:42px; padding:9px 10px; font-size:.78rem; }
+      .analytics { margin-bottom:16px; }.analytics-heading { gap:5px; }.analytics-heading h2 { font-size:1.2rem; }.analytics-updated { font-size:.68rem; }.kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.kpi-card { min-width:0; min-height:92px; padding:10px; grid-template-columns:30px minmax(0,1fr); gap:3px 8px; border-radius:13px; }.kpi-icon { width:30px; height:30px; border-radius:9px; }.kpi-label { font-size:.65rem; }.kpi-card strong { font-size:1.15rem; }.kpi-card small { font-size:.61rem; line-height:1.3; }.plan-breakdown { padding:12px; }
+      .dashboard-accordion,.browse-panel { border-radius:16px; }.dashboard-summary,.browse-summary { gap:8px; padding:13px 12px; }.dashboard-summary strong,.browse-summary strong { font-size:1rem; }.accordion-meta { gap:7px; font-size:.68rem; }.accordion-meta i { width:25px; height:25px; }.accordion-body,.browse-content { padding:10px; }
+      .toolbar { align-items:stretch; gap:9px; }.result-count { font-size:.72rem; }.project-tools { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }.search-box { box-sizing:border-box; width:100%; min-width:0; min-height:44px; }.request-filter,.request-filter select { box-sizing:border-box; width:100%; min-height:44px; }
+      .project-card { display:grid; grid-template-columns:38px minmax(0,1fr); gap:9px 10px; padding:12px; }.project-avatar { grid-row:1 / span 2; }.project-info { grid-column:2; width:100%; }.project-info h2 { white-space:normal; overflow-wrap:anywhere; }.project-info .project-contact-detail { grid-template-columns:max-content minmax(0,1fr); gap:4px 7px; font-size:.7rem; }.project-info .project-updated { font-size:.68rem; }.actions { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; padding:0; }.actions a { display:flex; justify-content:center; align-items:center; min-height:40px; padding:8px 6px; font-size:.72rem; text-align:center; }
+      .leads-heading { display:grid; gap:9px; align-items:stretch; }.lead-count { font-size:.72rem; }.lead-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.lead-tools input,.lead-tools select { box-sizing:border-box; width:100%; min-width:0; min-height:43px; font-size:.72rem; }.lead-tools input { grid-column:1 / -1; }.lead-tools select:last-of-type { min-width:0; }
+      .lead-card { grid-template-areas:"avatar info" "avatar plan" "extra extra" "payment payment" "time time"; grid-template-columns:40px minmax(0,1fr); align-items:center; gap:9px 10px; padding:12px; border-radius:14px; }.lead-avatar { grid-area:avatar; align-self:start; }.lead-info { grid-area:info; }.lead-plan { grid-area:plan; }.extra-steps-button { grid-area:extra; justify-self:start; min-height:40px; }.payment-toggle { grid-area:payment; justify-self:stretch; min-height:40px; }.lead-card time { grid-area:time; margin:0; font-size:.67rem; }.lead-card time { justify-self:end; }.lead-info h3 { font-size:.86rem; }.lead-info p { gap:4px 7px; font-size:.7rem; }.lead-plan { font-size:.72rem; }.lead-plan span,.lead-card time { font-size:.68rem; }.lead-plan small { font-size:.67rem; }
+      .plan-accordion summary { align-items:flex-start; flex-wrap:wrap; padding:13px; }.plan-accordion summary small { width:100%; margin:0; }.plan-editor { padding:0 12px 14px; }.plan-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }.plan-fields label { min-width:0; }.plan-fields input { box-sizing:border-box; width:100%; }.field-config { align-items:stretch; flex-wrap:wrap; }.field-config>input:first-child { flex-basis:100%; }.field-config select { flex:1; }.required-check { flex:1; }.field-config button { flex:none; }
+      .addon-modal-backdrop { padding:12px; align-items:end; }.addon-modal { box-sizing:border-box; width:100%; max-height:88dvh; padding:22px 17px max(18px,env(safe-area-inset-bottom)); border-radius:20px 20px 14px 14px; }.addon-modal h2 { font-size:1.25rem; }.addon-request-footer { align-items:stretch; flex-direction:column; }.addon-request-footer button { width:100%; min-height:42px; }.addon-request-steps { font-size:.76rem; }
+      .pagination { gap:10px; }.pagination span { font-size:.75rem; }
+    }
+    @media(max-width:380px) {
+      .dashboard { padding-right:9px; padding-left:9px; }.topbar h1 { font-size:1.4rem; }.header-actions { grid-template-columns:1fr; }.header-actions button { width:100%; }.kpi-card { grid-template-columns:1fr; }.kpi-icon { display:none; }.kpi-card strong { grid-row:auto; }.lead-tools { grid-template-columns:1fr; }.lead-tools input { grid-column:auto; }.actions { grid-template-columns:1fr; }.plan-fields { grid-template-columns:1fr; }.plan-fields .wide { grid-column:auto; }.addon-request-heading { align-items:flex-start; }
+    }    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } }
+    @media(max-width:760px) { .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:760px) { .toolbar { align-items:flex-start; flex-direction:column; }.project-tools { width:100%; }.search-box { flex:1 1 auto; width:auto; min-width:0; }.request-filter { flex:0 0 160px; } }
+    @media(max-width:640px) { .dashboard { padding:22px 12px; }.topbar { align-items:flex-start; flex-direction:column; }.header-actions { width:100%; }.header-actions button { flex:1; justify-content:center; }.browse-content,.accordion-body { padding:10px; }.browse-summary,.dashboard-summary { padding:14px; }.toolbar { align-items:stretch; flex-direction:column; }.project-tools { align-items:stretch; flex-direction:column; }.search-box { flex:1 1 auto; width:100%; }.request-filter { flex:1 1 auto; }.request-filter select { width:100%; }.project-card { align-items:flex-start; flex-wrap:wrap; } .project-info { flex:1 1 calc(100% - 52px); }.project-info .project-contact-detail { grid-template-columns:max-content minmax(0,1fr); }.actions { width:100%; padding-left:50px; } .plan-fields { grid-template-columns:1fr 1fr; }.plan-fields .wide { grid-column:span 2; }.field-config { flex-wrap:wrap; }.analytics-heading { align-items:flex-start; flex-direction:column; }.kpi-grid { gap:8px; }.kpi-card { padding:11px; grid-template-columns:32px 1fr; }.kpi-icon { width:32px; height:32px; }.leads-heading { align-items:stretch; flex-direction:column; }.lead-tools { align-items:stretch; flex-wrap:wrap; }.lead-tools input { width:100%; flex:1 1 100%; }.lead-tools select { flex:1; }.dashboard-summary strong,.browse-summary strong { font-size:1rem; } }
+  `]
+})
+export class AdminDashboardComponent implements OnInit, OnDestroy {
+  projects: SurpriseProject[] = [];
+  enrollments: EnrollmentLead[] = [];
+  plans: PlanConfig[] = DEFAULT_PLANS.map(plan => structuredClone(plan));
+  savingPlans = false;
+  planMessage = '';
+  stepAddonMessage = '';
+  stepAddonError = false;
+  selectedAddOnLead: EnrollmentLead | null = null;
+  loading = true;
+  errorMessage = '';
+  private navigationSubscription?: Subscription;
+  private stopWatchingEnrollments?: () => void;
+  searchTerm = '';
+  projectTypeFilter: 'all' | 'website' | 'manual' = 'all';
+  currentPage = 1;
+  readonly pageSize = 4;
+  leadSearch = '';
+  leadSourceFilter: 'all' | 'website' | 'manual' | 'addons' = 'all';
+  leadPlanFilter: 'all' | PlanConfig['id'] = 'all';
+  leadPaymentFilter: 'all' | 'paid' | 'pending' = 'all';
+  leadPage = 1;
+  readonly leadPageSize = 3;
+
+  get filteredEnrollments(): EnrollmentLead[] {
+    const query = this.leadSearch.trim().toLowerCase();
+    return this.enrollments.filter(lead => {
+      const sourceMatches = this.leadSourceFilter === 'all' ||
+        (this.leadSourceFilter === 'addons' ? this.stepAddOnEntries(lead).length > 0 :
+          this.leadSourceFilter === 'manual' ? lead.isManual === true : lead.isManual !== true);
+      const planMatches = this.leadPlanFilter === 'all' || lead.plan === this.leadPlanFilter;
+      const paymentMatches = this.leadPaymentFilter === 'all' || (this.leadPaymentFilter === 'paid' ? lead.paymentDone === true : lead.paymentDone !== true);
+      const textMatches = !query || [lead.name, lead.email, lead.phone, lead.plan, String(lead.price)].some(value => value.toLowerCase().includes(query));
+      return sourceMatches && planMatches && paymentMatches && textMatches;
+    });
+  }
+  get leadPageCount(): number { return Math.max(1, Math.ceil(this.filteredEnrollments.length / this.leadPageSize)); }
+  get leadRangeEnd(): number { return Math.min(this.leadPage * this.leadPageSize, this.filteredEnrollments.length); }
+  get pagedEnrollments(): EnrollmentLead[] { const start = (this.leadPage - 1) * this.leadPageSize; return this.filteredEnrollments.slice(start, start + this.leadPageSize); }
+  onLeadFilterChange(): void { this.leadPage = 1; }
+  changeLeadPage(page: number): void { this.leadPage = Math.min(this.leadPageCount, Math.max(1, page)); }
+
+  get paidEnrollments(): number { return this.enrollments.filter(lead => lead.paymentDone === true).length; }
+  get pendingPayments(): number { return this.enrollments.length - this.paidEnrollments; }
+  stepAddOnTotal(lead: EnrollmentLead): number {
+    return this.stepAddOnEntries(lead).filter(addOn => addOn.status === 'paid').reduce((sum, addOn) => sum + addOn.amount, 0);
+  }
+  totalPaid(lead: EnrollmentLead): number { return (lead.paymentDone ? Number(lead.price) || 0 : 0) + this.stepAddOnTotal(lead); }
+  get paidRevenue(): number { return this.enrollments.reduce((sum, lead) => sum + this.totalPaid(lead), 0); }
+  get paymentRate(): number { return this.enrollments.length ? Math.round(this.paidEnrollments / this.enrollments.length * 100) : 0; }
+  planRequestCount(id: 'premium' | 'pro-premium'): number { return this.enrollments.filter(lead => lead.plan === id).length; }
+  planRequestShare(id: 'premium' | 'pro-premium'): number { return this.enrollments.length ? this.planRequestCount(id) / this.enrollments.length * 100 : 0; }
+
+  get filteredProjects(): SurpriseProject[] {
+    const query = this.searchTerm.trim().toLowerCase();
+    return this.projects.filter(project => {
+      const sourceMatches = this.projectTypeFilter === 'all' || (this.projectTypeFilter === 'manual' ? project.isManual === true : project.isManual !== true);
+      const queryMatches = !query || project.name.toLowerCase().includes(query) || String(project.age).includes(query) || project.uniqueId.toLowerCase().includes(query);
+      return sourceMatches && queryMatches;
+    });
+  }
+
+  get pageCount(): number {
+    return Math.max(1, Math.ceil(this.filteredProjects.length / this.pageSize));
+  }
+
+  get projectRangeEnd(): number {
+    return Math.min(this.currentPage * this.pageSize, this.filteredProjects.length);
+  }
+
+  get pagedProjects(): SurpriseProject[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredProjects.slice(start, start + this.pageSize);
+  }
+
+  onSearchChange(): void { this.currentPage = 1; }
+
+  changePage(page: number): void {
+    this.currentPage = Math.min(this.pageCount, Math.max(1, page));
+  }
+
+  constructor(private projectsService: SurpriseRtdbService, private authService: AdminAuthService, private router: Router) {}
+
+  async ngOnInit(): Promise<void> {
+    this.navigationSubscription = this.router.events.subscribe(event => {
+      if (event instanceof NavigationStart && event.navigationTrigger === 'popstate' && event.url === '/admin/login') {
+        void this.authService.signOut();
+      }
+    });
+    try {
+      if (!await this.authService.isSignedIn()) {
+        await this.router.navigate(['/admin/login']);
+        return;
+      }
+      this.projects = await this.projectsService.getProjects();
+      this.enrollments = await this.projectsService.getEnrollments();
+      this.stopWatchingEnrollments = this.projectsService.watchEnrollments(enrollments => { this.enrollments = enrollments; });
+      this.plans = await this.projectsService.getPlans();
+    } catch (error) {
+      this.errorMessage = error instanceof Error ? error.message : 'Could not load projects.';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.navigationSubscription?.unsubscribe();
+    this.stopWatchingEnrollments?.();
+  }
+
+  async logout(): Promise<void> {
+    await this.authService.signOut();
+    await this.router.navigate(['/admin/login']);
+  }
+
+  async createSurprise(): Promise<void> {
+    await this.router.navigate(['/start-surprise'], { queryParams: { returnTo: 'admin' } });
+  }
+
+  planFor(id: 'premium' | 'pro-premium'): PlanConfig { return this.plans.find(plan => plan.id === id) || DEFAULT_PLANS.find(plan => plan.id === id)!; }
+  customFieldEntries(lead: EnrollmentLead): [string, string][] {
+    const fields = this.planFor(lead.plan).fields || [];
+    return Object.entries(lead.customFields || {}).map(([key, value]) => {
+      const configuredLabel = fields.find(field => field.key === key)?.label?.trim();
+      const readableKey = key.replace(/^field_\d+$/i, 'Additional detail').replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+      const fallbackLabel = readableKey.replace(/^\w/, character => character.toUpperCase());
+      return [configuredLabel || fallbackLabel, value];
+    });
+  }
+  stepAddOnEntries(lead: EnrollmentLead): StepAddOnGroup[] {
+    return this.projectsService.getEnrollmentStepAddOnGroups(lead);
+  }
+  openStepAddOnDialog(lead: EnrollmentLead): void { this.selectedAddOnLead = lead; }
+  closeStepAddOnDialog(): void { this.selectedAddOnLead = null; }
+  stepAddOnTitle(addOn: StepAddOnGroup): string {
+    return addOn.stepIds.map(stepId => {
+      const step = STEP_REGISTRY.find(item => item.id === stepId);
+      return step ? `${step.label}: ${step.title}` : 'Extra surprise step';
+    }).join(', ');
+  }
+  async markStepAddOnPaid(lead: EnrollmentLead, addOn: StepAddOnGroup): Promise<void> {
+    this.stepAddonMessage = '';
+    this.stepAddonError = false;
+    try {
+      await this.projectsService.approveStepAddOn(lead.id, addOn.id);
+      this.enrollments = await this.projectsService.getEnrollments();
+      this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || this.selectedAddOnLead;
+      this.projects = await this.projectsService.getProjects();
+      this.stepAddonMessage = `${addOn.stepIds.length} extra ${addOn.stepIds.length === 1 ? 'step' : 'steps'} marked paid and unlocked.`;
+    } catch (error) {
+      this.stepAddonError = true;
+      this.stepAddonMessage = error instanceof Error ? error.message : 'Could not approve the step add-on.';
+    }
+  }
+  async undoStepAddOnPayment(lead: EnrollmentLead, addOn: StepAddOnGroup): Promise<void> {
+    this.stepAddonMessage = '';
+    this.stepAddonError = false;
+    try {
+      await this.projectsService.reopenPaidStepAddOn(lead.id, addOn.id);
+      this.enrollments = await this.projectsService.getEnrollments();
+      this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
+      this.projects = await this.projectsService.getProjects();
+      this.stepAddonMessage = 'Payment was reversed. The extra steps are pending again and can be edited by the user.';
+    } catch (error) {
+      this.stepAddonError = true;
+      this.stepAddonMessage = error instanceof Error ? error.message : 'Could not reopen the extra-step request.';
+    }
+  }
+  async cancelStepAddOn(lead: EnrollmentLead, addOn: StepAddOnGroup): Promise<void> {
+    this.stepAddonMessage = '';
+    this.stepAddonError = false;
+    try {
+      await this.projectsService.cancelPendingStepAddOn(lead.id, addOn.id);
+      this.enrollments = await this.projectsService.getEnrollments();
+      this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
+      this.stepAddonMessage = 'The pending request was cancelled. Those steps are available for the user to choose again.';
+    } catch (error) {
+      this.stepAddonError = true;
+      this.stepAddonMessage = error instanceof Error ? error.message : 'Could not cancel the extra-step request.';
+    }
+  }
+  private enrollmentForProject(project: SurpriseProject): EnrollmentLead | undefined {
+    return this.enrollments.find(lead => lead.id === project.enrollmentId || (!!project.ownerEmail && lead.email.trim().toLowerCase() === project.ownerEmail.trim().toLowerCase()));
+  }
+  projectEmail(project: SurpriseProject): string { return project.ownerEmail || this.enrollmentForProject(project)?.email || ''; }
+  projectPhone(project: SurpriseProject): string { return project.contactPhone || this.enrollmentForProject(project)?.phone || ''; }
+  addField(plan: PlanConfig): void { plan.fields = [...plan.fields, { key: `field_${Date.now()}`, label: '', type: 'text', required: false }]; }
+  removeField(plan: PlanConfig, key: string): void { plan.fields = plan.fields.filter(field => field.key !== key); }
+  async savePlanSettings(): Promise<void> {
+    this.savingPlans = true; this.planMessage = '';
+    try {
+      for (const plan of this.plans) {
+        plan.price = Math.max(0, Number(plan.price) || 0);
+        plan.maxSteps = Math.min(10, Math.max(1, Number(plan.maxSteps) || 1));
+        plan.fields = plan.fields.filter(field => field.label.trim()).map(field => ({ ...field, key: field.key || field.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') }));
+      }
+      await this.projectsService.savePlans(this.plans); this.planMessage = 'Plan settings saved.';
+    } catch (error) { this.planMessage = error instanceof Error ? error.message : 'Could not save plan settings.'; }
+    finally { this.savingPlans = false; }
+  }
+  async togglePayment(lead: EnrollmentLead): Promise<void> {
+    try { await this.projectsService.setPaymentStatus(lead.id, !lead.paymentDone); lead.paymentDone = !lead.paymentDone; lead.paymentApprovedAt = lead.paymentDone ? Date.now() : undefined; }
+    catch (error) { this.errorMessage = error instanceof Error ? error.message : 'Could not update payment status.'; }
+  }
+}

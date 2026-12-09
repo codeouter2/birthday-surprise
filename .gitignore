@@ -10,6 +10,8 @@
 /node_modules
 npm-debug.log
 yarn-error.log
+service-account*.json
+firebase-admin-key*.json
 
 # IDEs and editors
 .idea/

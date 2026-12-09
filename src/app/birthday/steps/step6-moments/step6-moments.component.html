@@ -4,6 +4,53 @@
     <span class="mem-orb mo-1"></span>
     <span class="mem-orb mo-2"></span>
     <span class="mem-orb mo-3"></span>
+    <ng-template #bareTree>
+      <svg viewBox="0 0 200 420" preserveAspectRatio="none" focusable="false" class="memory-tree-drawing">
+        <path class="memory-tree-bark" d="M2 420 Q24 402 31 378 Q49 327 39 274 Q29 217 49 179 Q61 149 60 112 Q59 75 47 44 Q65 71 69 111 Q73 150 63 181 Q53 212 57 239 Q68 204 92 185 Q111 168 126 139 Q117 173 99 193 Q70 222 66 258 Q63 280 70 316 Q77 363 64 396 Q63 407 85 420Z" />
+        <path class="memory-tree-bark" d="M56 254 Q35 237 24 209 Q13 181 7 149 Q19 185 31 208 Q41 227 56 233Z M61 169 Q79 137 90 111 Q99 91 100 77 Q105 94 98 115 Q90 145 63 183Z M71 318 Q98 293 130 280 Q156 268 176 246 Q158 275 136 286 Q97 303 72 336Z M69 118 Q81 89 76 62 Q72 41 78 21 Q76 46 83 65 Q89 92 71 132Z" />
+        <path class="memory-tree-twigs" d="M94 109 Q109 105 116 91 M76 64 Q67 55 67 39 M124 143 Q136 139 142 126 M133 282 Q141 272 143 260 M157 270 Q174 272 183 265 M29 209 Q16 208 9 199" />
+        <path class="memory-tree-grain" d="M41 411 Q63 365 52 312 Q44 274 49 252 M55 340 Q59 364 51 385" />
+        <g class="memory-tree-lights">
+          <circle cx="66" cy="88" r="3" />
+          <circle cx="94" cy="113" r="3.3" />
+          <circle cx="122" cy="151" r="3.3" />
+          <circle cx="29" cy="214" r="3" />
+          <circle cx="134" cy="283" r="3.5" />
+          <circle cx="55" cy="268" r="3" />
+        </g>
+        <g class="memory-tree-sparks">
+          <path d="M68 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path d="M108 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path d="M132 128l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path d="M19 188l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path d="M57 227l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path d="M151 262l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+        </g>
+      </svg>
+    </ng-template>
+    <div class="memory-tree memory-tree-left"><ng-container *ngTemplateOutlet="bareTree"></ng-container></div>
+    <div class="memory-tree memory-tree-right"><ng-container *ngTemplateOutlet="bareTree"></ng-container></div>
+    <div class="album-guest album-guest-boy">
+      <span class="album-guest-legs"></span>
+      <span class="album-guest-shirt"></span>
+      <span class="album-guest-arm"></span>
+      <span class="album-guest-hair"></span>
+      <span class="album-guest-face"><span></span></span>
+      <span class="album-guest-detail"></span>
+    </div>
+    <div class="album-guest album-guest-girl">
+      <span class="album-guest-hair"></span>
+      <span class="album-guest-legs"></span>
+      <span class="album-guest-shirt"></span>
+      <span class="album-guest-arm"></span>
+      <span class="album-guest-face"><span></span></span>
+      <span class="album-guest-detail"></span>
+    </div>
+  </div>
+
+  <div class="memory-heart-stage" aria-hidden="true">
+    <span class="memory-toss-heart">♥</span>
+    <span class="memory-catch-spark">✦</span>
   </div>
 
   <div class="floating-hearts" aria-hidden="true">
@@ -50,28 +97,6 @@
         <button type="button" class="gal-btn" (click)="nextPhoto()">Next →</button>
       </div>
 
-      <!-- Thumbnail Filmstrip -->
-      <div class="gallery-strip" *ngIf="photos.length > 1">
-        <button
-          type="button"
-          class="thumb-chip"
-          *ngFor="let p of photos; let idx = index"
-          [class.is-active]="idx === currentPhotoIndex"
-          [style.borderColor]="idx === currentPhotoIndex ? getAccentFor(idx) : 'rgba(255, 0, 85, 0.2)'"
-          [style.boxShadow]="idx === currentPhotoIndex ? '0 0 0 3px ' + getAccentFor(idx) + '33' : 'none'"
-          (click)="selectPhoto(idx)"
-          [attr.aria-label]="'View memory ' + (idx + 1)">
-          <img [src]="p.url" [alt]="p.caption" class="thumb-img" />
-        </button>
-
-        <button
-          type="button"
-          class="slideshow-toggle-btn"
-          [class.playing]="isAutoPlaying"
-          (click)="toggleSlideshow()">
-          {{ isAutoPlaying ? '⏸ Pause' : '▶ Auto' }}
-        </button>
-      </div>
     </div>
 
     <div class="sweet-notes-box">
@@ -80,7 +105,7 @@
 
     <div class="final-tag">{{ config?.finalTag }}</div>
 
-    <div style="margin-top: 16px;">
+    <div class="memory-next">
       <button type="button" class="btn-common action-btn colorful-gallery-btn" (click)="next.emit()">
         {{ config?.nextButtonText }}
       </button>

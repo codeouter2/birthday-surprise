@@ -29,8 +29,8 @@
 </div>
 
 <!-- AUDIO ELEMENTS -->
-<audio #bgMusic loop [src]="config.audio.backgroundMusicUrl"></audio>
-<audio #hbdSong [src]="config.audio.birthdaySongUrl" preload="auto"></audio>
+<audio #bgMusic loop preload="none" [src]="backgroundMusicUrl" (error)="fallbackBackgroundMusic()"></audio>
+<audio #hbdSong [src]="config.step5Cake.songUrl || config.audio.birthdaySongUrl || '/hbd.mp3'" preload="auto" (error)="fallbackBirthdaySong()"></audio>
 
 <!-- COMBINED STEP TEMPLATES -->
 <app-step1-passcode
@@ -100,7 +100,8 @@
   *ngIf="currentStep === 10"
   [config]="config.step10Gallery"
   [meta]="config.meta"
-  [gallerySongUrl]="config.audio.gallerySongUrl"
+  [gallerySongUrl]="config.step10Gallery.gallerySongUrl || config.audio.gallerySongUrl"
   (galleryOpened)="onGalleryOpened()"
   (galleryClosed)="onGalleryClosed()">
 </app-step10-gallery>
+<div *ngIf="currentStep === 11" class="screen-overlay"><h2>Thank you! 💖</h2></div>

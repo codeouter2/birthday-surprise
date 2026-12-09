@@ -375,3 +375,269 @@
     border-radius: 11px;
   }
 }
+
+/* Private-vault visual refresh: warm gold light, framed card and responsive PIN controls. */
+.vault-screen {
+  isolation: isolate;
+  min-height: 100svh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: clamp(16px, 4vh, 40px) 18px;
+  background:
+    radial-gradient(ellipse at 50% 22%, #b9578a 0, transparent 36%),
+    radial-gradient(ellipse at 12% 75%, #59304f 0, transparent 42%),
+    radial-gradient(ellipse at 90% 68%, #482b51 0, transparent 39%),
+    linear-gradient(145deg, #211b2d 0%, #44233f 48%, #211b2d 100%);
+}
+
+.vault-screen::before,
+.vault-screen::after {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: clamp(44px, 5.5vw, 70px);
+  height: min(58vh, 440px);
+  content: "";
+  transform: translateY(-50%);
+  border: 2px solid #ffe19b;
+  background: linear-gradient(145deg, #ffcf7866, #ff8bb329 48%, #7d3f7452);
+  box-shadow: 0 0 14px #ffd4779c, inset 0 0 0 5px #ffd47742, inset 0 0 25px #fff4bf40;
+  backdrop-filter: blur(4px);
+  animation: vault-door-glow 3.5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.vault-screen::before {
+  left: calc(50% - 350px);
+  border-radius: 32px 12px 12px 32px;
+  transform: translateY(-50%) perspective(500px) rotateY(9deg);
+}
+
+.vault-screen::after {
+  right: calc(50% - 350px);
+  border-radius: 12px 32px 32px 12px;
+  transform: translateY(-50%) perspective(500px) rotateY(-9deg);
+  animation-delay: -1.7s;
+}
+
+.vault-ambient-bg {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background:
+    radial-gradient(circle at 5% 4%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 13% 8%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 22% 3%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 32% 7%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 43% 3%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 58% 6%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 70% 3%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 82% 7%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px),
+    radial-gradient(circle at 94% 3%, #fff8cb 0 3px, #ffcf76 4px, transparent 11px);
+}
+
+.ambient-orb { opacity: .55; filter: blur(42px); }
+.orb-1 { background: #ed4f9a88; }
+.orb-2 { background: #ffc75b66; }
+.orb-3 { background: #b365d977; }
+.falling-flower { filter: drop-shadow(0 3px 10px #ffca8066); }
+.twinkle-sparkle { color: #ffe4a0; text-shadow: 0 0 12px #fff1bf, 0 0 24px #ff9bba; }
+
+.passcode-card {
+  width: min(100%, 540px);
+  max-width: 540px;
+  padding: clamp(22px, 3vw, 32px) clamp(18px, 3.5vw, 34px);
+  overflow: visible;
+  border: 2px solid #ffe2a0;
+  border-radius: clamp(24px, 3.5vw, 34px);
+  background: linear-gradient(145deg, #fffefd 0%, #fff7fb 55%, #fff0f6 100%);
+  box-shadow:
+    0 0 0 7px #ffdf9a26,
+    0 0 35px #ffc96a88,
+    0 26px 80px #130c2266,
+    inset 0 0 0 7px #fff;
+  animation: vault-card-arrive .7s cubic-bezier(.2,.8,.2,1) both, vault-card-float 6s ease-in-out 1s infinite;
+}
+
+.passcode-card::before {
+  position: absolute;
+  inset: 11px;
+  border: 1px solid #efc77d99;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.vault-badge {
+  position: relative;
+  margin-bottom: 17px;
+  padding: 8px 18px;
+  border: 1px solid #f1c2d9;
+  background: linear-gradient(100deg, #fff4fa, #fff 50%, #fff4fa);
+  color: #6b2763;
+  box-shadow: 0 5px 16px #9d36751c, inset 0 1px 0 #fff;
+  font-size: .76rem;
+  letter-spacing: .1em;
+}
+
+.lock-orb {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 11px;
+  border: 3px solid #ffe5a5;
+  background: radial-gradient(circle at 34% 25%, #ff9db9, #ed1764 68%, #a90e70);
+  box-shadow: 0 0 0 6px #ffbfd74d, 0 9px 25px #d7196a55, 0 0 28px #ffc96699;
+  animation: vault-lock-pulse 3s ease-in-out infinite;
+}
+
+.lock-orb i.fa-lock { font-size: 1.45rem; text-shadow: 0 2px 5px #8b174c55; }
+.lock-sparkle { top: -7px; right: -8px; color: #e51664; filter: drop-shadow(0 2px 4px #ffb9cd); }
+
+.passcode-card h2 {
+  max-width: 100%;
+  margin: 2px 0 8px;
+  background: linear-gradient(100deg, #4b1559 0%, #86135f 48%, #e52163 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font-size: clamp(2.1rem, 4.8vw, 3.1rem);
+  line-height: .98;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+}
+
+.vault-subtitle {
+  max-width: 470px;
+  margin: 0 auto 20px;
+  color: #54284f;
+  font-size: clamp(.88rem, 2vw, 1rem);
+  line-height: 1.55;
+}
+
+.mode-tabs {
+  gap: 9px;
+  margin-bottom: 17px;
+  padding: 5px;
+  border-color: #efd6e5;
+  border-radius: 999px;
+  background: #fff3f8;
+  box-shadow: inset 0 2px 6px #6b24510d;
+}
+
+.mode-tab {
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #633a5d;
+  font-size: clamp(.7rem, 1.7vw, .82rem);
+  line-height: 1.25;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease, color .2s ease;
+}
+
+.mode-tab:hover { transform: translateY(-1px); }
+.mode-tab.active { border-color: #f3ccdf; background: #fff; color: #a20d63; box-shadow: 0 5px 15px #c52f791f; }
+.mode-tab:focus-visible,.link-btn:focus-visible,.unlock-btn:focus-visible { outline: 3px solid #dc7caf99; outline-offset: 3px; }
+
+.panel-hint {
+  margin: 0 0 12px;
+  color: #6c3c61;
+  font-size: .86rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.otp-box-row { max-width: 480px; gap: clamp(6px, 1.5vw, 11px); }
+.otp-box {
+  height: clamp(44px, 6vw, 54px);
+  border: 2px solid #edc2d7;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff, #fff9fc);
+  color: #741553;
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 10px #6c25510b;
+}
+
+.otp-box:focus { border-color: #ec2879; box-shadow: 0 0 0 4px #f6469130, 0 8px 20px #db26762b; }
+.otp-box.filled { border-color: #d94c91; background: linear-gradient(145deg, #fff, #fff0f7); }
+.quick-actions { margin-top: 7px; }
+.link-btn { min-height: 38px; color: #762258; font-size: .82rem; }
+.link-btn:hover { color: #e11f70; }
+
+.passcode-input {
+  min-height: 48px;
+  border: 2px solid #edc2d7;
+  border-radius: 16px;
+  background: #fff;
+  color: #482442;
+  font-size: 1rem;
+  box-shadow: 0 5px 14px #6c25510b;
+}
+
+.passcode-input:focus { border-color: #d52a79; box-shadow: 0 0 0 4px #f6469128; }
+.unlock-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 51px;
+  border: 1px solid #ff8eb8;
+  border-radius: 999px;
+  background: linear-gradient(105deg, #ff385f 0%, #e90072 52%, #8d16b7 100%);
+  box-shadow: 0 11px 25px #b81c6850, inset 0 1px 0 #ffffff66;
+  font-size: clamp(.92rem, 2.3vw, 1.05rem);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+
+.unlock-btn::before { content: "🎁"; font-size: 1.15em; }
+.unlock-btn::after { content: "✦"; color: #ffe58a; }
+.unlock-btn:hover { transform: translateY(-2px); filter: saturate(1.1); box-shadow: 0 15px 32px #b81c6866, inset 0 1px 0 #ffffff66; }
+.error-msg { padding: 10px 12px; border: 1px solid #f3bdcc; border-radius: 12px; background: #fff0f4; color: #b21d4c; line-height: 1.45; }
+
+.passcode-card.shake-error { animation: gentleShake .36s ease; }
+
+@keyframes vault-card-arrive {
+  from { opacity: 0; transform: translateY(22px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes vault-card-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes vault-door-glow { from { box-shadow: 0 0 12px #ffd47770, inset 0 0 0 5px #ffd47730; } to { box-shadow: 0 0 25px #ffd477ba, inset 0 0 0 5px #ffd47765; } }
+@keyframes vault-lock-pulse { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.035); } }
+
+@media (max-width: 900px) {
+  .vault-screen::before,.vault-screen::after { display: none; }
+}
+
+@media (max-width: 520px) {
+  .vault-screen { min-height: 100svh; padding: max(16px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom)); }
+  .passcode-card { width: 100%; padding: 23px 17px 19px; border-radius: 25px; animation: vault-card-arrive .55s cubic-bezier(.2,.8,.2,1) both; }
+  .passcode-card::before { inset: 8px; border-radius: 22px; }
+  .vault-badge { max-width: 100%; padding: 7px 12px; font-size: .65rem; letter-spacing: .07em; }
+  .lock-orb { width: 58px; height: 58px; }
+  .passcode-card h2 { font-size: clamp(1.95rem, 9.5vw, 2.6rem); line-height: 1.02; }
+  .vault-subtitle { margin-bottom: 14px; font-size: .84rem; }
+  .mode-tabs { gap: 5px; padding: 4px; }
+  .mode-tab { min-height: 40px; padding: 7px 6px; font-size: .68rem; }
+  .panel-hint { font-size: .79rem; }
+  .otp-box-row { gap: 6px; }
+  .otp-box { height: 44px; border-radius: 11px; }
+  .unlock-btn { min-height: 47px; padding: 10px 13px; }
+}
+
+@media (max-width: 360px) {
+  .vault-screen { padding-inline: 10px; }
+  .passcode-card { padding: 24px 14px 19px; }
+  .vault-badge { font-size: .59rem; }
+  .mode-tab { font-size: .64rem; }
+  .otp-box-row { gap: 4px; }
+  .otp-box { height: 45px; border-radius: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-screen::before,.vault-screen::after,.ambient-orb,.falling-flower,.twinkle-sparkle,.passcode-card,.lock-orb,.lock-sparkle {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

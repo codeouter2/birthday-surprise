@@ -523,3 +523,210 @@
     min-width: 34px;
   }
 }
+
+.step-container.finale-screen {
+  min-height: 100svh;
+  justify-content: flex-end;
+  padding: max(20px, env(safe-area-inset-top)) clamp(22px, 8vw, 130px) max(20px, env(safe-area-inset-bottom)) 20px;
+  background: #321922 url('/step10-candlelit-finale.png') left center / cover no-repeat;
+}
+
+.finale-orb { opacity: .25; }
+.finale-float { font-size: clamp(.92rem, 2.1vw, 1.3rem); }
+
+.final-card {
+  width: min(46%, 480px);
+  margin: 0;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid #efc79d;
+  border-radius: 24px;
+  background: linear-gradient(150deg, #fff8ec, #efdae1);
+  box-shadow: 0 16px 46px #190d16a0, 0 0 0 4px #ffd9a930;
+  overflow-wrap: anywhere;
+}
+
+.final-card::before {
+  height: 4px;
+  background: linear-gradient(90deg, #a95b67, #e9b57e, #fff0bb, #d59a99, #a95b67);
+  background-size: 200% 100%;
+  animation: finale-edge-glint 7s ease-in-out infinite alternate;
+}
+
+@keyframes finale-edge-glint {
+  to { background-position: 100% 0; }
+}
+
+.final-card .card-badge {
+  margin-bottom: 9px;
+  border-color: #e6c695;
+  background: #fff2d9;
+  color: #7c4055;
+  animation: none;
+}
+
+.finale-heading {
+  font-family: 'Dancing Script', Georgia, serif;
+  font-size: clamp(1.9rem, 4.6vw, 3rem);
+  color: #723950;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+
+.final-card :is(.final-letter-text, .cta-subtitle, .signoff-text) {
+  color: #603a4d;
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.final-letter-text { animation: finaleCardEntrance .5s .16s ease-out both; }
+
+.gallery-cta-box {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid #debfc2;
+  border-radius: 15px;
+  background: #fff8f0;
+}
+
+.cta-divider { margin-bottom: 6px; }
+.signature-name { font-family: 'Dancing Script', Georgia, serif; color: #934761; }
+
+.btn-gallery-trigger,
+.btn-modal-done {
+  min-height: 44px;
+  background: linear-gradient(135deg, #924966, #663049);
+  box-shadow: 0 7px 18px #7c3a5440;
+}
+
+.btn-gallery-trigger {
+  max-width: 100%;
+  padding: 10px 18px;
+  font-size: .94rem;
+  animation: none;
+}
+
+.final-card button:focus-visible,
+.modal-card button:focus-visible {
+  outline: 2px solid #743d55;
+  outline-offset: 2px;
+}
+
+.modal-backdrop { width: 100%; height: 100dvh; }
+
+.modal-card {
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff7ed;
+  border-color: #deb9bd;
+}
+
+.modal-header,
+.modal-footer {
+  gap: 10px;
+  background: #f6e5e4;
+  border-color: #e6cbd0;
+}
+
+.header-title { min-width: 0; overflow-wrap: anywhere; }
+.btn-close-modal, .nav-btn { flex: 0 0 44px; width: 44px; height: 44px; }
+.polaroid-card.single-polaroid { min-width: 0; padding: 9px; }
+.polaroid-caption { overflow-wrap: anywhere; font-family: 'Dancing Script', Georgia, serif; }
+.polaroid-caption span:first-child { min-width: 0; }
+.photo-frame.real-modal-frame, .photo-frame.real-modal-frame img { max-height: 49svh; }
+.dots-indicator { flex-wrap: wrap; gap: 1px; }
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: transparent;
+}
+
+.dot::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cca1b0;
+  content: '';
+}
+
+.dot.active { background: transparent; transform: none; }
+.dot.active::before { background: #8a3859; }
+.btn-modal-done { flex-shrink: 0; max-width: 100%; }
+
+.modal-card {
+  background: radial-gradient(ellipse at 50% 0, #ffe9d3, transparent 56%), #fbf0eb;
+  box-shadow: 0 22px 60px #1b0b1a70, 0 0 0 4px #efbb963d;
+}
+
+.modal-header { background: linear-gradient(110deg, #fff4e5, #f1dce9); }
+.washi-tape { background: repeating-linear-gradient(135deg, #e7b4bf 0 7px, #f1cbd2 7px 14px); }
+
+.photo-frame.real-modal-frame {
+  height: clamp(130px, 44svh, 340px);
+  background: radial-gradient(ellipse at center, #fff4e8, #ebdddf);
+}
+
+.photo-frame.real-modal-frame img {
+  height: 100%;
+  animation: finale-photo-reveal .29s cubic-bezier(.25, .7, .25, 1) both;
+}
+
+@keyframes finale-photo-reveal {
+  from { opacity: .25; transform: translateY(4px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.gallery-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.btn-slideshow {
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid #d5b0bd;
+  border-radius: 999px;
+  background: #fff8f2;
+  color: #63374d;
+  font: 700 .78rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .step-container.finale-screen {
+    align-items: flex-start;
+    justify-content: center;
+    padding: max(clamp(168px, 31svh, 250px), env(safe-area-inset-top)) 12px max(15px, env(safe-area-inset-bottom));
+    background-image: linear-gradient(to bottom, transparent 135px, #321922 380px), url('/step10-candlelit-finale.png');
+    background-size: 100% 100%, max(100%, 690px) auto;
+    background-position: center top, left top;
+  }
+
+  .final-card { width: min(100%, 460px); padding: 16px; }
+  .btn-gallery-trigger { width: 100%; }
+}
+
+@media (max-width: 540px) {
+  .modal-backdrop { padding: 9px; }
+  .modal-header, .modal-footer { padding: 9px 10px; }
+  .modal-footer { flex-wrap: wrap; justify-content: center; }
+  .single-photo-body { padding-inline: 6px; gap: 5px; }
+  .polaroid-caption { gap: 4px; margin-top: 5px; font-size: 1.16rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finale-screen *, .finale-screen *::before, .finale-screen *::after,
+  .modal-backdrop, .modal-backdrop * {
+    animation: none;
+    transition: none;
+  }
+}

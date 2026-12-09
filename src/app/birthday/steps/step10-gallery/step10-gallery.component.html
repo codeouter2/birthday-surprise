@@ -1,3 +1,4 @@
+<audio #galleryAudio [src]="gallerySongUrl" loop preload="auto" (error)="fallbackGalleryMusic($event)"></audio>
 <div class="step-container finale-screen">
   <!-- Celebratory Ambient Glows & Drifting Confetti/Hearts -->
   <div class="finale-ambient-bg" aria-hidden="true">
@@ -34,7 +35,7 @@
       <p class="signoff-text">{{ config?.signoffText }}</p>
       <div class="signature">
         <span class="signature-prefix">{{ config?.signaturePrefix }}</span>
-        <strong class="signature-name">{{ meta?.senderName }}</strong>
+        <strong class="signature-name" *ngIf="config?.senderName">{{ config.senderName }}</strong>
       </div>
     </div>
   </div>
@@ -45,15 +46,13 @@
   <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="header-title">
-        <h3>{{ meta?.cityRouteTitle }}</h3>
+        <h3>{{ config?.memoriesTitle || 'Our Memories Together' }}</h3>
         <p>Memory {{ currentIndex + 1 }} of {{ config?.galleryPhotos?.length }} ✨</p>
       </div>
       <button type="button" class="btn-close-modal" (click)="closeModal()" aria-label="Close gallery">
         ✕
       </button>
     </div>
-
-    <audio #galleryAudio [src]="gallerySongUrl" loop preload="auto"></audio>
 
     <div class="modal-body single-photo-body">
       <button type="button" class="nav-btn prev-btn" (click)="prevPhoto()" aria-label="Previous photo">
@@ -63,9 +62,10 @@
       <div class="polaroid-card single-polaroid" *ngIf="config?.galleryPhotos?.length > 0">
         <div class="washi-tape" aria-hidden="true"></div>
         <div class="photo-frame real-modal-frame">
-          <img
-            [src]="config.galleryPhotos[currentIndex].url"
-            [alt]="config.galleryPhotos[currentIndex].caption" />
+          <img *ngFor="let index of [currentIndex]"
+            [src]="config.galleryPhotos[index].url"
+            [alt]="config.galleryPhotos[index].caption"
+            (error)="fallbackPhotoImage($event, index)" />
         </div>
         <div class="polaroid-caption">
           <span>{{ config.galleryPhotos[currentIndex].caption }}</span>
@@ -84,12 +84,18 @@
           *ngFor="let photo of config?.galleryPhotos; let i = index"
           class="dot"
           [class.active]="i === currentIndex"
-          (click)="currentIndex = i">
+          (click)="selectPhoto(i)">
         </span>
       </div>
-      <button type="button" class="btn-modal-done" (click)="closeModal()">
-        {{ config?.closeGalleryButtonText }}
-      </button>
+      <div class="gallery-footer-actions">
+        <button type="button" class="btn-slideshow" *ngIf="config?.galleryPhotos?.length > 1" (click)="toggleSlideshow()">
+          {{ isSlideshowPaused ? 'Play slideshow' : 'Pause slideshow' }}
+        </button>
+        <button type="button" class="btn-modal-done" (click)="closeModal()">
+          {{ config?.closeGalleryButtonText }}
+        </button>
+      </div>
     </div>
   </div>
 </div>
+

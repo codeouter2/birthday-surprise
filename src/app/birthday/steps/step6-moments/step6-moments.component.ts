@@ -7,6 +7,9 @@ export interface MomentPhotoItem {
   tag?: string;
 }
 
+const PHOTO_DISPLAY_MS = 2_000;
+const PHOTO_TRANSITION_MS = 440;
+
 @Component({
   selector: 'app-step6-moments',
   standalone: true,
@@ -20,10 +23,10 @@ export class Step6MomentsComponent implements OnChanges, OnDestroy {
 
   currentPhotoIndex = 0;
   isAnimating = false;
-  isAutoPlaying = false;
 
   private animTimer: ReturnType<typeof setTimeout> | null = null;
-  private slideInterval: ReturnType<typeof setInterval> | null = null;
+  private revealTimer: ReturnType<typeof setTimeout> | null = null;
+  private advanceTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly accentPalette = [
     '#ff0055',
@@ -35,13 +38,15 @@ export class Step6MomentsComponent implements OnChanges, OnDestroy {
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['config'] && !changes['config'].firstChange) {
-      this.currentPhotoIndex = 0;
-    }
+    if (!changes['config']) return;
+    this.clearTransition();
+    this.currentPhotoIndex = 0;
+    this.scheduleNextPhoto();
   }
 
   ngOnDestroy(): void {
-    this.clearTimers();
+    this.clearTransition();
+    if (this.advanceTimer !== null) clearTimeout(this.advanceTimer);
   }
 
   get photos(): MomentPhotoItem[] {
@@ -50,10 +55,6 @@ export class Step6MomentsComponent implements OnChanges, OnDestroy {
 
   get activeAccent(): string {
     return this.accentPalette[this.currentPhotoIndex % this.accentPalette.length];
-  }
-
-  getAccentFor(index: number): string {
-    return this.accentPalette[index % this.accentPalette.length];
   }
 
   nextPhoto(): void {
@@ -69,46 +70,46 @@ export class Step6MomentsComponent implements OnChanges, OnDestroy {
 
   selectPhoto(index: number): void {
     if (!this.photos.length || index < 0 || index >= this.photos.length) return;
-    if (index === this.currentPhotoIndex && !this.isAnimating) return;
+    if (this.isAnimating || index === this.currentPhotoIndex) return;
+
+    if (this.advanceTimer !== null) clearTimeout(this.advanceTimer);
+    this.advanceTimer = null;
+
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.currentPhotoIndex = index;
+      this.scheduleNextPhoto();
+      return;
+    }
 
     this.isAnimating = true;
-    if (this.animTimer) clearTimeout(this.animTimer);
-
     this.animTimer = setTimeout(() => {
       this.currentPhotoIndex = index;
-      this.isAnimating = false;
-    }, 220);
-  }
-
-  toggleSlideshow(): void {
-    this.isAutoPlaying = !this.isAutoPlaying;
-    if (this.isAutoPlaying) {
-      this.startSlideshow();
-    } else {
-      this.stopSlideshow();
-    }
-  }
-
-  private startSlideshow(): void {
-    this.stopSlideshow();
-    if (this.photos.length <= 1) return;
-    this.slideInterval = setInterval(() => {
-      this.nextPhoto();
-    }, 2800);
-  }
-
-  private stopSlideshow(): void {
-    if (this.slideInterval) {
-      clearInterval(this.slideInterval);
-      this.slideInterval = null;
-    }
-  }
-
-  private clearTimers(): void {
-    if (this.animTimer) {
-      clearTimeout(this.animTimer);
       this.animTimer = null;
-    }
-    this.stopSlideshow();
+    }, PHOTO_TRANSITION_MS / 2);
+
+    this.revealTimer = setTimeout(() => {
+      this.isAnimating = false;
+      this.revealTimer = null;
+      this.scheduleNextPhoto();
+    }, PHOTO_TRANSITION_MS);
+  }
+
+  private scheduleNextPhoto(): void {
+    if (this.advanceTimer !== null) clearTimeout(this.advanceTimer);
+    this.advanceTimer = null;
+    if (this.photos.length <= 1) return;
+
+    this.advanceTimer = setTimeout(() => {
+      this.advanceTimer = null;
+      this.nextPhoto();
+    }, PHOTO_DISPLAY_MS);
+  }
+
+  private clearTransition(): void {
+    if (this.animTimer !== null) clearTimeout(this.animTimer);
+    if (this.revealTimer !== null) clearTimeout(this.revealTimer);
+    this.animTimer = null;
+    this.revealTimer = null;
+    this.isAnimating = false;
   }
 }

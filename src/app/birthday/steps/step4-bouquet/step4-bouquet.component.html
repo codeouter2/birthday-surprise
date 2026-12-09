@@ -21,7 +21,7 @@
     <div class="real-tulip-container" (click)="confetti.emit()">
       <img
         [src]="config?.imageUrl"
-        [alt]="config?.imageAlt || 'Birthday Bouquet'"
+        alt="Birthday bouquet"
         class="real-tulip-img"
         [style.height.px]="config?.imageHeight || null" />
       <span class="photo-chip">Tap for Petals 🌸</span>
@@ -32,7 +32,7 @@
     <p class="flirt-text" [innerHTML]="config?.messageHtml"></p>
     <div class="keep-smiling-tag">{{ config?.tagText }}</div>
 
-    <div class="next-btn-container" style="margin-top: 22px;">
+    <div class="next-btn-container">
       <button type="button" class="btn-common colorful-next-btn" (click)="next.emit()">
         {{ config?.nextButtonText }}
       </button>
