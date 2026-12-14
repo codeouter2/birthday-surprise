@@ -24,7 +24,7 @@
   </div>
 
   <div class="card-container step2-card">
-    <div class="birthday-ribbon">🎉 SPECIAL BIRTHDAY EDITION 🎉</div>
+    <div class="birthday-ribbon" *ngIf="config?.badgeText">{{ config.badgeText }}</div>
 
     <div class="birthday-header">
       <span class="birthday-greeting">{{ config.greetingText }}</span>

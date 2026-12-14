@@ -1,4 +1,5 @@
 export const STEP2_GREETING_CONFIG = {
+  badgeText: '🎉 SPECIAL BIRTHDAY EDITION 🎉',
   greetingText: 'Happy Birthday',
   displayFirstName: 'VAISHNAVI',
   displaySecondLine: 'JADHAV',

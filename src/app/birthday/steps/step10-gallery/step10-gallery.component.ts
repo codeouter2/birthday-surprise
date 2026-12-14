@@ -119,7 +119,7 @@ export class Step10GalleryComponent implements OnChanges, OnDestroy {
   private scheduleNextPhoto(): void {
     this.stopSlideshowTimer();
     if (!this.isModalOpen || this.isSlideshowPaused || this.photoCount < 2) return;
-    this.slideshowTimer = setTimeout(() => this.nextPhoto(), 1_000);
+    this.slideshowTimer = setTimeout(() => this.nextPhoto(), 4_000);
   }
 
   private stopSlideshowTimer(): void {

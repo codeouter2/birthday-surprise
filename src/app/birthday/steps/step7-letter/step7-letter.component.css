@@ -411,6 +411,28 @@
   margin: 0;
 }
 
+.formatted-letter {
+  white-space: normal;
+}
+
+.scroll-text-content :is(.formatted-letter, .html-letter-typing) {
+  line-height: 1.38;
+}
+
+/* HTML inserted by innerHTML does not receive Angular's component scope attribute. */
+:host ::ng-deep .formatted-letter :is(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote) {
+  margin-block: 0 .55em;
+}
+
+:host ::ng-deep .formatted-letter :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.18em;
+  line-height: 1.2;
+}
+
+:host ::ng-deep .formatted-letter :is(p, ul, ol, blockquote):last-child {
+  margin-block-end: 0;
+}
+
 .pen-icon {
   display: inline-block;
   font-size: 1.8rem;

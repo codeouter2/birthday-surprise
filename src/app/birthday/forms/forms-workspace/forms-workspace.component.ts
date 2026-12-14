@@ -19,6 +19,7 @@ import {
 } from '../../core/supabase.client';
 
 const STEP2_FIELDS: Record<string, { label: string; placeholder?: string }> = {
+  badgeText: { label: 'Greeting badge text', placeholder: '🎉 SPECIAL BIRTHDAY EDITION 🎉' },
   greetingText: { label: 'Greeting headline', placeholder: 'e.g. Happy Birthday' },
   displayFirstName: { label: 'First name line', placeholder: 'Name shown on the greeting' },
   displaySecondLine: { label: 'Second name line', placeholder: 'Optional second line' },
@@ -37,7 +38,7 @@ const STEP3_FIELDS: Record<string, { label: string; placeholder?: string }> = {
 
 const STEP7_FIELDS: Record<string, { label: string; placeholder?: string }> = {
   envelopePrompt: { label: 'Envelope message', placeholder: 'Invite them to open the letter' },
-  letterContent: { label: 'Love letter', placeholder: 'Write your personal letter' },
+  letterContent: { label: 'Love letter (HTML)', placeholder: 'Write your letter. Example: <p>I love <strong>you</strong>!</p>' },
   typingSpeedMs: { label: 'Typing speed (milliseconds)', placeholder: '35' },
   nextButtonText: { label: 'Continue button', placeholder: 'Text shown after the letter' }
 };
@@ -239,11 +240,14 @@ const FIELD_LABELS: Record<string, string> = {
             </select>
             <input *ngIf="fieldType(key) === 'number'" type="number" [id]="'step-field-' + key"
               [name]="key" [(ngModel)]="formState[key]" />
-            <input *ngIf="fieldType(key) === 'string' && key !== 'defaultMode' && !isUploadField(key) && !(isProposalStep && ['walkingQuote', 'proposalBodyHtml', 'acceptedSubtext'].includes(key)) && !(isGalleryStep && ['letterBody', 'ctaSubtitle', 'signoffText'].includes(key))" type="text" [id]="'step-field-' + key"
+            <input *ngIf="fieldType(key) === 'string' && key !== 'defaultMode' && !isUploadField(key) && !(isLetterStep && key === 'letterContent') && !(isProposalStep && ['walkingQuote', 'proposalBodyHtml', 'acceptedSubtext'].includes(key)) && !(isGalleryStep && ['letterBody', 'ctaSubtitle', 'signoffText'].includes(key))" type="text" [id]="'step-field-' + key"
               [name]="key" [attr.placeholder]="getFieldPlaceholder(key)"
               [(ngModel)]="formState[key]" />
             <textarea *ngIf="isProposalStep && ['walkingQuote', 'proposalBodyHtml', 'acceptedSubtext'].includes(key)" [id]="'step-field-' + key"
               [name]="key" [attr.placeholder]="getFieldPlaceholder(key)" rows="3" [(ngModel)]="formState[key]"></textarea>
+            <textarea *ngIf="isLetterStep && key === 'letterContent'" [id]="'step-field-' + key"
+              [name]="key" [attr.placeholder]="getFieldPlaceholder(key)" rows="8" [(ngModel)]="formState[key]"></textarea>
+            <p *ngIf="isLetterStep && key === 'letterContent'" class="field-help">Plain text works too. Use &lt;p&gt; for paragraphs, &lt;strong&gt; for bold, and &lt;em&gt; for italics.</p>
             <textarea *ngIf="isGalleryStep && ['letterBody', 'ctaSubtitle', 'signoffText'].includes(key)" [id]="'step-field-' + key"
               [name]="key" [attr.placeholder]="getFieldPlaceholder(key)" rows="3" [(ngModel)]="formState[key]"></textarea>
             <div class="bouquet-upload" *ngIf="isUploadField(key)">
@@ -1328,6 +1332,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   getFieldLabel(key: string): string {
+    if (this.isCakeStep && key === 'badgeText') return 'Cake badge text';
     if (this.isCakeStep && key === 'songUrl') return 'Birthday music';
     if (this.isBouquetStep && key === 'imageUrl') return 'Bouquet photo';
     if (this.isMomentsStep && key === 'photos') return 'Moment photos';

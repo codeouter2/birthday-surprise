@@ -66,9 +66,10 @@
       <span class="flower-petal petal-4">💖</span>
 
       <div class="scroll-text-content">
-        <p class="written-text">
+        <p class="written-text" [class.html-letter-typing]="formattedLetter !== null" *ngIf="isTyping || formattedLetter === null">
           {{ typedText }}<span class="pen-icon" *ngIf="isTyping">✍️</span>
         </p>
+        <div class="written-text formatted-letter" *ngIf="!isTyping && formattedLetter !== null" [innerHTML]="formattedLetter"></div>
         <button type="button" class="letter-skip-typing" *ngIf="isTyping" (click)="showFullLetter()">
           <span aria-hidden="true">↓</span> Read the full letter now
         </button>

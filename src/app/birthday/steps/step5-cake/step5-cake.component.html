@@ -41,8 +41,8 @@
       </div>
     </div>
 
-    <div class="cake-badge">
-      {{ isCandleBlown ? '🎶 HAPPY BIRTHDAY TO YOU! 🎶' : '🎂 BIRTHDAY WISH MOMENT 🎂' }}
+    <div class="cake-badge" *ngIf="isCandleBlown || config?.badgeText">
+      {{ isCandleBlown ? '🎶 HAPPY BIRTHDAY TO YOU! 🎶' : config?.badgeText }}
     </div>
 
     <h2 class="cake-title" *ngIf="!isCandleBlown">{{ config?.title }}</h2>
