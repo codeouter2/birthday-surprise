@@ -1,5 +1,6 @@
-import { Component, ElementRef, Input, OnChanges, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, inject, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { CommonModule, DOCUMENT, Location } from '@angular/common';
+import { Router } from '@angular/router';
 import * as QRCode from 'qrcode';
 
 @Component({
@@ -24,7 +25,7 @@ import * as QRCode from 'qrcode';
           ⬇ Download
         </button>
         <button type="button" class="copy-btn" aria-label="Copy surprise URL" [class.copied]="copied" (click)="copyLink()">
-          {{ copied ? '✅ Link Copied!' : '📋 Copy Forms URL' }}
+          {{ copied ? '✅ Link Copied!' : '📋 Copy Launch URL' }}
         </button>
         <button type="button" class="whatsapp-btn" (click)="openShareComposer()">
           <i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>WhatsApp</span>
@@ -36,7 +37,7 @@ import * as QRCode from 'qrcode';
         <button class="share-close" type="button" aria-label="Close share dialog" (click)="closeShareComposer()">×</button>
         <span class="share-kicker">A LITTLE SURPRISE TO SHARE</span>
         <h3 id="share-title">Write your message</h3>
-        <p>Your note will be added to a keepsake QR image. On supported phones, WhatsApp opens with the image and message attached.</p>
+        <p>Your note will be added to a keepsake QR image. On supported devices, choose WhatsApp in the share menu to send the image and message.</p>
         <label for="poster-title">Poster title</label>
         <input id="poster-title" class="poster-title-input" maxlength="48" [value]="shareTitle"
           (input)="shareTitle = $any($event.target).value" placeholder="A little surprise for you" />
@@ -46,6 +47,7 @@ import * as QRCode from 'qrcode';
         <div class="share-url"><i class="fa-solid fa-link" aria-hidden="true"></i><span>{{ launchUrl }}</span></div>
         <p class="share-error" *ngIf="shareError" role="alert">{{ shareError }}</p>
         <p class="share-notice" *ngIf="shareNotice" role="status">{{ shareNotice }}</p>
+        <a *ngIf="whatsAppUrl" [href]="whatsAppUrl" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
         <div class="share-dialog-actions">
           <button type="button" class="share-cancel" (click)="closeShareComposer()">Cancel</button>
           <button type="button" class="share-send" (click)="shareOnWhatsApp()"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Share QR image</button>
@@ -197,7 +199,11 @@ import * as QRCode from 'qrcode';
     @media(prefers-reduced-motion:reduce) { .qr-card,.qr-card::before,.qr-card::after,.canvas-box::before { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
   `]
 })
-export class HeartQrShareComponent implements OnChanges {
+export class HeartQrShareComponent implements AfterViewInit, OnChanges {
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly document = inject(DOCUMENT);
+
   @Input() uniqueId = 'default_surprise';
   @ViewChild('qrCanvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
@@ -207,13 +213,21 @@ export class HeartQrShareComponent implements OnChanges {
   shareTitle = 'A little surprise for you';
   shareError = '';
   shareNotice = '';
+  whatsAppUrl = '';
 
   get launchUrl(): string {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${origin}/forms/${this.uniqueId}`;
+    const route = this.router.createUrlTree(['/launch', this.uniqueId]);
+    const path = this.location.prepareExternalUrl(this.router.serializeUrl(route));
+    return new URL(path, this.document.baseURI).href;
   }
 
-  async ngOnChanges(): Promise<void> {
+  async ngOnChanges(changes: SimpleChanges): Promise<void> {
+    if (changes['uniqueId']?.firstChange === false) {
+      await this.renderQr();
+    }
+  }
+
+  async ngAfterViewInit(): Promise<void> {
     await this.renderQr();
   }
 
@@ -231,15 +245,13 @@ export class HeartQrShareComponent implements OnChanges {
   downloadPng(): void {
     const canvas = this.canvasRef?.nativeElement;
     if (!canvas) return;
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = `${this.uniqueId}-qr.png`;
-    link.click();
+    this.downloadImage(canvas.toDataURL('image/png'), `${this.uniqueId}-qr.png`);
   }
 
   openShareComposer(): void {
     this.shareError = '';
     this.shareNotice = '';
+    this.whatsAppUrl = '';
     this.shareOpen = true;
   }
 
@@ -247,6 +259,7 @@ export class HeartQrShareComponent implements OnChanges {
     this.shareOpen = false;
     this.shareError = '';
     this.shareNotice = '';
+    this.whatsAppUrl = '';
   }
 
   async shareOnWhatsApp(): Promise<void> {
@@ -257,34 +270,48 @@ export class HeartQrShareComponent implements OnChanges {
     }
     this.shareError = '';
     this.shareNotice = '';
+    this.whatsAppUrl = '';
+    const text = `${message}
+${this.launchUrl}`;
+    const filename = `${this.uniqueId}-surprise-qr.png`;
+    let imageUrl: string;
     try {
-      const file = await this.createSharePoster();
-      const shareData: ShareData = {
-        files: [file],
-        title: this.shareTitle.trim() || 'A little surprise for you',
-        text: `${message}\n${this.launchUrl}`
-      };
-      const shareNavigator = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-      if (navigator.share && shareNavigator.canShare?.({ files: [file] })) {
-        await navigator.share(shareData);
-        this.closeShareComposer();
-        return;
-      }
+      imageUrl = this.createSharePoster();
+    } catch {
+      this.whatsAppUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      this.shareError = 'Could not create the QR image. You can still send the launch link.';
+      return;
+    }
 
-      this.downloadFile(file);
-      const text = encodeURIComponent(`${message}\n${this.launchUrl}`);
-      window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
-      this.shareNotice = 'The QR image was downloaded. Attach it in WhatsApp to send it with your message.';
+    try {
+      if (navigator.share && navigator.canShare) {
+        const png = atob(imageUrl.slice('data:image/png;base64,'.length));
+        const bytes = Uint8Array.from(png, character => character.charCodeAt(0));
+        const file = new File([bytes], filename, { type: 'image/png' });
+        const shareData: ShareData = {
+          files: [file],
+          title: this.shareTitle.trim() || 'A little surprise for you',
+          text
+        };
+        if (navigator.canShare(shareData)) {
+          await navigator.share(shareData);
+          this.closeShareComposer();
+          return;
+        }
+      }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      this.shareError = 'Could not create the QR image. Please try again.';
     }
+
+    this.whatsAppUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    this.downloadImage(imageUrl, filename);
+    this.shareNotice = 'Attach the downloaded QR image in WhatsApp to send it with your message.';
   }
 
-  private async createSharePoster(): Promise<File> {
+  private createSharePoster(): string {
     const qrCanvas = this.canvasRef?.nativeElement;
     if (!qrCanvas) throw new Error('QR code is not ready');
-    const poster = document.createElement('canvas');
+    const poster = this.document.createElement('canvas');
     poster.width = 1000;
     poster.height = 1320;
     const context = poster.getContext('2d');
@@ -320,7 +347,11 @@ export class HeartQrShareComponent implements OnChanges {
     context.strokeStyle = '#e8b4c6';
     context.lineWidth = 3;
     context.beginPath();
-    context.roundRect(150, 455, 700, 700, 24);
+    if (typeof context.roundRect === 'function') {
+      context.roundRect(150, 455, 700, 700, 24);
+    } else {
+      context.rect(150, 455, 700, 700);
+    }
     context.fill();
     context.stroke();
     context.imageSmoothingEnabled = false;
@@ -333,10 +364,9 @@ export class HeartQrShareComponent implements OnChanges {
     context.font = 'italic 26px Georgia, serif';
     context.fillText('Made with love  ♥', 500, 1250);
 
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      poster.toBlob(value => value ? resolve(value) : reject(new Error('Image export failed')), 'image/png');
-    });
-    return new File([blob], `${this.uniqueId}-surprise-qr.png`, { type: 'image/png' });
+    const imageUrl = poster.toDataURL('image/png');
+    if (imageUrl === 'data:,') throw new Error('Image export failed');
+    return imageUrl;
   }
 
   private drawWrappedText(context: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines: number): void {
@@ -358,13 +388,11 @@ export class HeartQrShareComponent implements OnChanges {
     shownLines.forEach((item, index) => context.fillText(item, x, y + index * lineHeight));
   }
 
-  private downloadFile(file: File): void {
-    const href = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = href;
-    link.download = file.name;
+  private downloadImage(imageUrl: string, filename: string): void {
+    const link = this.document.createElement('a');
+    link.href = imageUrl;
+    link.download = filename;
     link.click();
-    URL.revokeObjectURL(href);
   }
 
   async copyLink(): Promise<void> {
