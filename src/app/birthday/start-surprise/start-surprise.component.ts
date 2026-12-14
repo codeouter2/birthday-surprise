@@ -47,7 +47,7 @@ import { AdminAuthService } from '../services/admin-auth.service';
         </ng-container>
         <ng-container *ngIf="enrollment && existingProject">
           <div class="plan-badge">{{ activePlan?.name }} - {{ enrollment.price }} -{{ activePlan?.duration }} <span>Existing surprise found: {{ existingProject.name }}</span></div>
-          <button type="button" class="primary-btn" (click)="continueExisting()">Continue editing your surprise â†’</button>
+          <button type="button" class="primary-btn" (click)="continueExisting()">Continue editing your surprise;</button>
           <button type="button" class="change-email" (click)="useAnotherEmail()">Use another email</button>
         </ng-container>
 
