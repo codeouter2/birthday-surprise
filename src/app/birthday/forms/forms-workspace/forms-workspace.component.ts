@@ -1333,6 +1333,8 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
 
   getFieldLabel(key: string): string {
     if (this.isCakeStep && key === 'badgeText') return 'Cake badge text';
+    if (this.isCakeStep && key === 'celebrationBadgeText') return 'Celebration badge text';
+    if (this.isCakeStep && key === 'songBannerText') return 'Birthday song banner text';
     if (this.isCakeStep && key === 'songUrl') return 'Birthday music';
     if (this.isBouquetStep && key === 'imageUrl') return 'Bouquet photo';
     if (this.isMomentsStep && key === 'photos') return 'Moment photos';
