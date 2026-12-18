@@ -31,7 +31,15 @@
 
   <div class="patake-flash" *ngIf="isCandleBlown"></div>
 
-  <div class="card-container cake-card" [class.is-celebrating]="isCandleBlown">
+  <div class="card-container cake-card cake-intro" *ngIf="stage === 'intro'">
+    <div class="cake-badge" *ngIf="config?.badgeText">{{ config.badgeText }}</div>
+    <div class="cake-intro-emblem" aria-hidden="true">&#10022; &#9829; &#10022;</div>
+    <h2 class="cake-title">{{ config?.title }}</h2>
+    <p class="cake-subtitle">{{ config?.subtitle }}</p>
+    <button type="button" class="btn-common action-btn cake-reveal-btn" (click)="showCake()">Reveal your cake</button>
+  </div>
+
+  <section class="cake-stage" *ngIf="stage !== 'intro'" [class.is-celebrating]="isCandleBlown" [class.cake-cut]="stage === 'cut' || stage === 'message'">
     <div class="cake-side-confetti" *ngIf="isCandleBlown" aria-hidden="true">
       <div class="cake-confetti-cannon cannon-left">
         <span></span><span></span><span></span><span></span><span></span><span></span>
@@ -41,14 +49,8 @@
       </div>
     </div>
 
-    <div class="cake-badge" *ngIf="isCandleBlown || config?.badgeText">
-      {{ isCandleBlown ? config?.celebrationBadgeText : config?.badgeText }}
-    </div>
-
-    <h2 class="cake-title" *ngIf="!isCandleBlown">{{ config?.title }}</h2>
-    <p class="cake-subtitle" *ngIf="!isCandleBlown">{{ config?.subtitle }}</p>
-
-    <div class="cake-container" (click)="onCakeTap()" title="Tap the cake to blow out the candle & play Happy Birthday!">
+    <button type="button" class="cake-container" [disabled]="stage !== 'cake'"
+            (click)="onCakeTap()" aria-label="Make a wish and blow out the candle">
       <svg viewBox="12 0 340 278" class="cake-svg" aria-hidden="true">
         <defs>
           <linearGradient id="cakeLayer" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -149,10 +151,34 @@
             stroke-width="3"
             class="smoke-anim" />
         </g>
+        <!-- A moving knife and a separated slice after the candle goes out. -->
+        <g class="cake-cut-mark" *ngIf="stage === 'cutting' || stage === 'cut' || stage === 'message'">
+          <path d="M160 180 L220 197 L220 238 Q196 250 160 251 Z" fill="#a76859" stroke="#78425c" stroke-width="1.5"/>
+          <path d="M160 180 L220 197 Q201 204 160 202 Z" fill="#f9d7a0" stroke="#78425c" stroke-width="1.5"/>
+          <path d="M162 216 L219 213 M162 234 L219 230" stroke="#ffe4ad" stroke-width="4"/>
+        </g>
+        <g class="cake-slice" *ngIf="stage === 'cutting' || stage === 'cut' || stage === 'message'">
+          <path d="M160 180 L220 197 L220 238 Q194 251 160 250 Z" fill="url(#cakeLayer)" stroke="#6d1b29" stroke-width="1.5"/>
+          <path d="M160 180 L220 197 Q195 206 160 202 Z" fill="#fff3f6" stroke="#6d1b29" stroke-width="1.5"/>
+          <path d="M163 215 L218 210 M163 232 L218 228" stroke="#fff4d4" stroke-width="4"/>
+          <path d="M160 202 Q175 216 187 202 Q203 212 220 197 L220 207 Q192 217 160 211Z" fill="url(#glazeGrad)"/>
+        </g>
+        <g class="cake-knife" *ngIf="stage === 'cutting'" (animationend)="$event.target === $event.currentTarget && finishCut()">
+          <path d="M160 180 L205 151 L213 159 L166 190 Q160 191 160 180Z" fill="#eef4fa" stroke="#8b91a8" stroke-width="1.5"/>
+          <path d="M205 151 L237 128 Q243 125 248 132 L252 138 Q254 144 248 147 L213 159Z" fill="#8d4c71" stroke="#5c304c" stroke-width="1.5"/>
+          <path d="M166 181 L203 156" stroke="white" stroke-width="2"/>
+        </g>
       </svg>
-    </div>
+    </button>
 
-    <div class="celebration-msg pop-in" *ngIf="isCandleBlown">
+    <p class="cake-stage-hint" *ngIf="stage === 'cake'">Tap the cake to make your wish</p>
+    <p class="cake-stage-hint" *ngIf="stage === 'cutting'">Time to cut the cake!</p>
+    <button type="button" class="cake-message-box" *ngIf="stage === 'cut'" (click)="showCelebration()">
+      <span aria-hidden="true">&#9993;</span> A birthday message for you
+    </button>
+
+    <div class="card-container cake-card celebration-msg pop-in" *ngIf="stage === 'message'">
+      <div class="cake-badge" *ngIf="config?.celebrationBadgeText">{{ config.celebrationBadgeText }}</div>
       <div class="song-banner">{{ config?.songBannerText }}</div>
       <h1 class="grand-wish">{{ config?.celebrationTitle }}</h1>
       <p class="grand-subtext">{{ config?.celebrationSubtext }}</p>
@@ -163,5 +189,5 @@
         </button>
       </div>
     </div>
-  </div>
+  </section>
 </div>

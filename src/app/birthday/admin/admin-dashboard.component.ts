@@ -100,7 +100,7 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <details class="plan-accordion" *ngFor="let plan of plans">
           <summary><span>{{ plan.name }}</span><small>₹{{ plan.price }} · {{ plan.duration }} · Up to {{ plan.maxSteps }} steps</small></summary>
           <div class="plan-editor">
-            <div class="plan-fields"><label>Plan name<input [(ngModel)]="plan.name" /></label><label>Price (₹)<input type="number" min="0" [(ngModel)]="plan.price" /></label><label>Duration<input [(ngModel)]="plan.duration" /></label><label>Maximum steps<input type="number" min="1" [max]="10" [(ngModel)]="plan.maxSteps" /></label><label class="wide">Description<input [(ngModel)]="plan.description" /></label></div>
+            <div class="plan-fields"><label>Plan name<input [(ngModel)]="plan.name" /></label><label>Price (₹)<input type="number" min="0" [(ngModel)]="plan.price" /></label><label>Duration<input [(ngModel)]="plan.duration" /></label><label>Maximum steps<input type="number" min="1" [max]="maxAvailableSteps" [readOnly]="plan.id === 'pro-premium'" [(ngModel)]="plan.maxSteps" /></label><label class="wide">Description<input [(ngModel)]="plan.description" /></label></div>
             <div class="custom-config"><strong>Extra enrollment fields</strong><div class="field-config" *ngFor="let field of plan.fields"><input [(ngModel)]="field.label" placeholder="Field label e.g. Relation"/><select [(ngModel)]="field.type"><option value="text">Text</option><option value="email">Email</option><option value="tel">Phone</option><option value="number">Number</option></select><label class="required-check"><input type="checkbox" [(ngModel)]="field.required"/> Required</label><button type="button" (click)="removeField(plan, field.key)">Remove</button></div><button type="button" class="add-field" (click)="addField(plan)">+ Add enrollment field</button></div>
           </div>
         </details>
@@ -305,6 +305,7 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
   `]
 })
 export class AdminDashboardComponent implements OnInit, OnDestroy {
+  readonly maxAvailableSteps = STEP_REGISTRY.length;
   projects: SurpriseProject[] = [];
   enrollments: EnrollmentLead[] = [];
   plans: PlanConfig[] = DEFAULT_PLANS.map(plan => structuredClone(plan));
@@ -497,7 +498,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     try {
       for (const plan of this.plans) {
         plan.price = Math.max(0, Number(plan.price) || 0);
-        plan.maxSteps = Math.min(10, Math.max(1, Number(plan.maxSteps) || 1));
+        plan.maxSteps = plan.id === 'pro-premium' ? this.maxAvailableSteps : Math.min(this.maxAvailableSteps, Math.max(1, Number(plan.maxSteps) || 1));
         plan.fields = plan.fields.filter(field => field.label.trim()).map(field => ({ ...field, key: field.key || field.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') }));
       }
       await this.projectsService.savePlans(this.plans); this.planMessage = 'Plan settings saved.';

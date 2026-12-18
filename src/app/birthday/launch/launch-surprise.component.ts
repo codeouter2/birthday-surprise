@@ -1,21 +1,84 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { BirthdayComponent } from '../birthday';
 import { BIRTHDAY_CONFIG } from '../config';
 import { STEP_REGISTRY, STEP_CONFIG_KEYS, SurpriseRtdbService } from '../services/birthday-project.service';
 import { SUPABASE_STORAGE_BUCKET, SUPABASE_URL, supabase } from '../core/supabase.client';
-@Component({selector:'app-launch-surprise', standalone:true, imports:[CommonModule,BirthdayComponent], template:`
-<p *ngIf="error">{{error}}</p><p *ngIf="!ready && !error">Loading...</p>
-<app-birthday *ngIf="ready" [config]="config" [currentStep]="first" [enabledSteps]="enabled"></app-birthday>`})
-export class LaunchSurpriseComponent implements OnInit {
+@Component({
+ selector: 'app-launch-surprise',
+ standalone: true,
+ imports: [CommonModule, BirthdayComponent],
+ template: `
+ <section class="surprise-loading" *ngIf="!ready && !error">
+   <div class="loading-stars" aria-hidden="true"><span>&#10022;</span><span>&#10022;</span><span>&#10022;</span><span>&#10022;</span></div>
+   <div class="loading-gift" aria-hidden="true"><span class="loading-gift-bow"></span><span class="loading-gift-lid"></span><span class="loading-gift-body"></span></div>
+   <h1>Loading just for you...</h1>
+   <div class="loading-percentage" role="progressbar" aria-label="Loading just for you"
+        [attr.aria-valuenow]="loadingProgress" aria-valuemin="0" aria-valuemax="100">
+     {{ loadingProgress }}<span>%</span>
+   </div>
+   <div class="loading-track" aria-hidden="true"><span [style.width.%]="loadingProgress"></span></div>
+   <div class="loading-brand"><img src="/quicks-surprise-icon.svg" alt=""> quicks-surprise</div>
+ </section>
+ <p class="surprise-loading-error" *ngIf="error">{{error}}</p>
+ <app-birthday *ngIf="ready" [config]="config" [currentStep]="first" [enabledSteps]="enabled"></app-birthday>
+ `,
+ styles: [`
+ .surprise-loading {
+   min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
+   align-items: center; justify-content: center; text-align: center; position: relative;
+   box-sizing: border-box; padding: 24px; overflow: hidden;
+   background: radial-gradient(ellipse at 50% 40%,#76516c,#38283f 66%,#231b34); color: #fff1da;
+ }
+ .surprise-loading h1 { font: 700 clamp(1.9rem, 7vw, 2.7rem)/1.2 'Dancing Script', Georgia, serif; margin: 20px 0 18px; text-shadow: 0 2px 18px #f5c6ac66; }
+ .loading-gift { width: 90px; height: 100px; position: relative; animation: loading-gift-float 1.7s ease-in-out infinite; }
+ .loading-gift-body { position: absolute; inset: 36% 8% 0; border: 1px solid #f3bcaa; border-radius: 0 0 9px 9px; background: linear-gradient(90deg,#bc6486 0 40%,#ffdb9d 40% 60%,#e79a9f 60%); box-shadow: 0 10px 30px #1c142955; }
+ .loading-gift-lid { position: absolute; z-index: 1; inset: 28% 0 47%; border-radius: 5px; background: linear-gradient(90deg,#d37b96 0 40%,#ffe0a7 40% 60%,#efb0ae 60%); border: 1px solid #f3c5ab; box-shadow: 0 4px 8px #341d3c44; }
+ .loading-gift-bow { position: absolute; top: 5%; left: 43%; width: 14%; height: 15%; z-index: 2; border-radius: 50%; background: #ffe0a7; }
+ .loading-gift-bow::before,.loading-gift-bow::after { content: ''; position: absolute; width: 27px; height: 19px; top: -6px; border: 4px solid #f8d39a; border-radius: 70% 35% 65% 45%; }
+ .loading-gift-bow::before { right: 50%; rotate: 18deg; }
+ .loading-gift-bow::after { left: 50%; rotate: -18deg; }
+ .loading-percentage { font: 700 clamp(2.6rem, 11vw, 4.2rem)/1 'Poppins',sans-serif; font-variant-numeric: tabular-nums; color: #ffdfa5; text-shadow: 0 0 24px #f7d2a04d; }
+ .loading-percentage span { font-size: .5em; margin-left: 3px; }
+ .loading-track { width: min(280px, 76vw); height: 7px; margin-top: 17px; border-radius: 999px; background: #fff2de2d; overflow: hidden; border: 1px solid #ffe2b32d; }
+ .loading-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#ed9dba,#ffe2a6); box-shadow: 0 0 9px #ffd49a; transition: width .07s linear; }
+ .loading-brand { display: flex; align-items: center; gap: 6px; margin-top: 28px; color: #f5dac4; font: 600 .83rem 'Poppins',sans-serif; letter-spacing: .04em; }
+ .loading-brand img { width: 22px; height: 22px; }
+ .loading-stars { position: absolute; inset: 0; pointer-events: none; }
+ .loading-stars span { position: absolute; color: #ffe5ae; font-size: 1.15rem; text-shadow: 0 0 13px #fbd49a; animation: loading-star-glow 1.8s ease-in-out infinite alternate; }
+ .loading-stars span:nth-child(1) { top: 22%; left: 19%; }
+ .loading-stars span:nth-child(2) { top: 30%; right: 20%; animation-delay: -.7s; }
+ .loading-stars span:nth-child(3) { bottom: 24%; left: 28%; animation-delay: -1.1s; }
+ .loading-stars span:nth-child(4) { bottom: 31%; right: 13%; animation-delay: -.4s; }
+ .surprise-loading-error { text-align: center; padding: 30px; color: #793a50; }
+ @keyframes loading-gift-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+ @keyframes loading-star-glow { from { opacity: .25; scale: .7; } to { opacity: 1; scale: 1.15; } }
+ @media (prefers-reduced-motion: reduce) { .loading-gift, .loading-stars span { animation: none; } .loading-track > span { transition: none; } }
+ `]
+})
+export class LaunchSurpriseComponent implements OnInit, OnDestroy {
  config = structuredClone(BIRTHDAY_CONFIG);
- enabled: number[] = []; first = 11; ready = false; error = '';
+ enabled: number[] = []; first = STEP_REGISTRY.length + 1; ready = false; error = '';
+ loadingProgress = 0;
+ private loadingTarget = 65;
+ private loadingTimer: ReturnType<typeof setInterval> | null = null;
+ private destroyed = false;
  constructor(private route: ActivatedRoute, private service: SurpriseRtdbService) {}
  async ngOnInit(): Promise<void> {
+ this.loadingTimer = setInterval(() => {
+   if (this.loadingProgress === 100) {
+     this.stopLoadingTimer();
+     this.ready = true;
+     return;
+   }
+   const remaining = this.loadingTarget - this.loadingProgress;
+   if (remaining > 0) this.loadingProgress = Math.min(this.loadingTarget, this.loadingProgress + Math.max(1, Math.ceil(remaining / 4)));
+ }, 45);
  try {
  const id = this.route.snapshot.paramMap.get('uniqueId') || '';
  const project = await this.service.getProject(id);
+ if (this.destroyed) return;
  if (!project) throw new Error('Project not found');
  this.config.meta.recipientName = project.name;
  STEP_REGISTRY.forEach((step,i) => {
@@ -26,14 +89,33 @@ export class LaunchSurpriseComponent implements OnInit {
   data['defaultMode'] = data['defaultMode'] === 'passcode' ? 'passcode' : 'pin';
  }
  Object.assign(this.config[STEP_CONFIG_KEYS[i]],data);
+ if (step.id === 'step11' || step.id === 'step12') {
+   const selected = project.selectedStepIds;
+   if (selected?.length ? !selected.includes(step.id) : !project.steps?.[step.id]) return;
+ }
  if (data['enabled'] !== false) this.enabled.push(i+1);
  });
+ this.loadingTarget = 90;
  await this.reconcileGalleryPhotos(id);
+ if (this.destroyed) return;
  const requested = STEP_REGISTRY.findIndex(s => s.id === this.route.snapshot.queryParamMap.get('step')) + 1;
  if (requested > 0) { this.first = requested; this.enabled = [requested]; this.config.step8Proposal.enabled = true; }
- else this.first = this.enabled[0] ?? 11;
- this.ready = true;
- } catch(e) { this.error = e instanceof Error ? e.message : 'Unable to load project'; }
+ else this.first = this.enabled[0] ?? (STEP_REGISTRY.length + 1);
+ this.loadingTarget = 100;
+ } catch(e) {
+  this.stopLoadingTimer();
+  if (!this.destroyed) this.error = e instanceof Error ? e.message : 'Unable to load project';
+ }
+ }
+
+ ngOnDestroy(): void {
+  this.destroyed = true;
+  this.stopLoadingTimer();
+ }
+
+ private stopLoadingTimer(): void {
+  if (this.loadingTimer !== null) clearInterval(this.loadingTimer);
+  this.loadingTimer = null;
  }
 
  private async reconcileGalleryPhotos(projectId: string): Promise<void> {

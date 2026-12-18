@@ -325,3 +325,118 @@
     transition: none;
   }
 }
+
+/* An open garden with a small, interactive gift. */
+.screen-overlay.bouquet-screen {
+  background:
+    radial-gradient(ellipse at 50% 34%, #fff0df 0%, transparent 56%),
+    radial-gradient(ellipse at 8% 95%, #e9b7bd, transparent 50%),
+    linear-gradient(150deg, #f6e0dd, #e7eacb 100%);
+}
+.garden-ambient-bg::before,
+.garden-ambient-bg::after {
+  position: absolute; bottom: -3px; width: min(44vw, 440px);
+  aspect-ratio: 2 / 1; content: '';
+  background: url('/step4-garden-corner.png') left bottom / contain no-repeat;
+  opacity: .82;
+}
+.garden-ambient-bg::before { right: 0; transform: scaleX(-1); }
+.garden-ambient-bg::after { left: 0; }
+.bouquet-surprise {
+  position: relative; z-index: 2; width: min(100%, 460px); text-align: center;
+  padding: 10px 8px; box-sizing: border-box;
+}
+.gift-intro { animation: bouquet-gift-intro .85s cubic-bezier(.2,.8,.25,1) both; }
+.gift-heading, .bouquet-reveal .flirt-title {
+  margin: 0 0 20px; font: 700 clamp(2.2rem, 8vw, 3.3rem)/1.1 'Dancing Script', Georgia, serif;
+  color: #77394e; text-shadow: 0 2px 16px #fff8e9;
+}
+.bouquet-gift {
+  display: block; position: relative; width: min(210px, 60vw); aspect-ratio: 1.04;
+  margin: 25px auto 7px; border: 0; padding: 0; cursor: pointer;
+  background: transparent; -webkit-tap-highlight-color: transparent;
+  animation: gift-float 2.8s ease-in-out infinite;
+}
+.bouquet-gift:disabled { cursor: default; }
+.bouquet-gift:focus-visible { outline: 3px solid #b87950; outline-offset: 10px; border-radius: 20px; }
+.gift-halo {
+  position: absolute; inset: -25%; border-radius: 50%;
+  background: radial-gradient(circle, #fff4c9aa, transparent 67%);
+  animation: gift-halo-pulse 2.5s ease-in-out infinite;
+}
+.gift-body {
+  position: absolute; inset: 34% 9% 5%; border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(105deg, #b14e6d, #ef9f9f 24%, #d96f87 72%, #963f62);
+  border: 1px solid #ae5b70; box-shadow: 0 18px 30px #81414f33, inset 0 0 0 3px #ffffff28;
+}
+.gift-ribbon {
+  position: absolute; inset: 0 39%; background: linear-gradient(90deg, #b98443, #ffe2a1 35%, #f1bb67 65%, #b27e47);
+}
+.gift-lid {
+  position: absolute; inset: 28% 3% 51%; border-radius: 8px;
+  border: 1px solid #b65e76; background: linear-gradient(100deg,#c45d79,#f8b3ad 40%,#d9748c);
+  box-shadow: 0 7px 12px #733b4c38, inset 0 0 0 2px #fff4;
+  transform-origin: 20% 90%;
+}
+.gift-lid::after {
+  content: ''; position: absolute; inset: 0 40%; background: linear-gradient(90deg,#c28a48,#ffe5aa,#d3a15b);
+}
+.gift-bow { position: absolute; width: 18%; aspect-ratio: 1; top: -42%; left: 41%; z-index: 2; border-radius: 50%; background: linear-gradient(#ffe8b3,#cb8c45); }
+.gift-bow::before, .gift-bow::after {
+  content: ''; position: absolute; width: 145%; height: 105%; bottom: 45%;
+  border: 5px solid #e9ba73; background: #ffe7a26b;
+  border-radius: 80% 50% 60% 45%; box-shadow: inset 0 1px 3px #ae7837;
+}
+.gift-bow::before { right: 70%; rotate: 22deg; }
+.gift-bow::after { left: 70%; rotate: -22deg; scale: -1 1; }
+.gift-seal {
+  position: absolute; top: 58%; left: 50%; translate: -50% 0;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 50%; color: #fff5e2; background: #a94c65;
+  box-shadow: 0 3px 7px #6e334a55; border: 1px solid #efc27c;
+}
+.gift-hint { margin: 14px 0 0; color: #704c57; font: 600 .9rem 'Poppins', sans-serif; }
+.bouquet-gift.opening { animation: gift-disappear 1.15s .05s ease-in-out both; }
+.bouquet-gift.opening .gift-lid { animation: gift-lid-open .9s cubic-bezier(.2,.8,.25,1) both; }
+@keyframes bouquet-gift-intro { from { opacity: 0; translate: 0 45px; scale: .9; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes gift-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+@keyframes gift-halo-pulse { 0%,100% { scale: .9; opacity: .75; } 50% { scale: 1.12; opacity: 1; } }
+@keyframes gift-lid-open { 0% { transform: none; } 100% { transform: translate(-20px,-85px) rotate(-25deg); opacity: .1; } }
+@keyframes gift-disappear { 0%, 45% { opacity: 1; scale: 1; } 70% { opacity: 1; scale: 1.07; } 100% { opacity: 0; scale: .75; } }
+
+.bouquet-reveal { animation: bouquet-bloom .95s cubic-bezier(.2,.85,.3,1) both; }
+.bouquet-reveal .flirt-title { margin-bottom: 14px; }
+.bouquet-reveal .real-tulip-container {
+  display: block; width: min(100%, 290px); padding: 0;
+  border: 5px solid #fffaf1; border-radius: 20px; background: transparent;
+  box-shadow: 0 16px 35px #71424a44; margin: 0 auto 12px;
+}
+.bouquet-reveal .real-tulip-img {
+  max-height: min(42svh, 340px); object-fit: contain; width: 100%; height: auto;
+}
+.bouquet-reveal .real-tulip-container:focus-visible { outline: 3px solid #b87950; outline-offset: 5px; }
+.bouquet-reveal .photo-chip { background: #fffaf2; color: #77394e; }
+.bouquet-reveal .flirt-subtitle { color: #754958; margin-bottom: 10px; }
+.bouquet-note {
+  position: relative; max-width: 370px; margin: 12px auto 0; padding: 14px 18px 17px;
+  background: linear-gradient(145deg, #fffdf6, #fff1de);
+  border: 1px solid #e3c49c; border-radius: 15px;
+  box-shadow: 0 12px 28px #71424a25, inset 0 0 0 4px #fff8ec;
+  animation: bouquet-note-unfold .7s cubic-bezier(.2,.8,.25,1) both;
+  transform-origin: top;
+}
+.note-decoration { color: #c29052; font-size: 1rem; letter-spacing: 3px; }
+.bouquet-note .flirt-text { margin: 8px 0 12px; color: #624852; font-size: .92rem; line-height: 1.6; overflow-wrap: anywhere; }
+.bouquet-note .colorful-next-btn { background: linear-gradient(120deg,#92506b,#b96b76); box-shadow: 0 7px 16px #98616c40; }
+@keyframes bouquet-bloom { from { opacity: 0; translate: 0 22px; scale: .8; } 75% { opacity: 1; scale: 1.025; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes bouquet-note-unfold { from { opacity: 0; transform: scaleY(.55) translateY(10px); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) {
+  .bouquet-surprise { padding: 4px; }
+  .bouquet-reveal .real-tulip-container { width: min(100%, 245px); }
+  .bouquet-reveal .real-tulip-img { max-height: min(36svh, 270px); }
+  .bouquet-note { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-intro, .bouquet-gift, .gift-halo, .gift-lid, .bouquet-reveal, .bouquet-note { animation: none; }
+  .bouquet-gift.opening { animation: gift-disappear .01ms both; }
+}

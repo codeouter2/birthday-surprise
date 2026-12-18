@@ -591,3 +591,197 @@
     transition: none;
   }
 }
+
+/* Open butterfly garden with individual flying vouchers. */
+.coupons-screen {
+  min-height: 100svh; align-items: center;
+  background: radial-gradient(ellipse at 50% 25%,#fff0d7,transparent 60%),
+              linear-gradient(180deg,#f7d9e1,#e7e4cf 65%,#bdd7ae);
+}
+.coupons-ambient-bg {
+  background: radial-gradient(circle, #fff9ce90 1px, transparent 1.5px) 0 0 / 34px 34px;
+}
+.coupons-ambient-bg::before,.coupons-ambient-bg::after {
+  content: ''; position: absolute; bottom: -4px; width: min(48vw, 490px); aspect-ratio: 2 / 1;
+  background: url('/step4-garden-corner.png') left bottom / contain no-repeat; opacity: .9;
+}
+.coupons-ambient-bg::before { left: 0; }
+.coupons-ambient-bg::after { right: 0; transform: scaleX(-1); }
+.garden-firefly { position: absolute; color: #fff8d3; text-shadow: 0 0 10px #e5ac63; animation: firefly-glow 2.7s ease-in-out infinite alternate; }
+.ff-one { top: 15%; left: 17%; }.ff-two { top: 27%; right: 10%; animation-delay: -.7s; }
+.ff-three { bottom: 30%; left: 8%; animation-delay: -1.5s; }.ff-four { bottom: 19%; right: 18%; animation-delay: -.4s; }
+@keyframes firefly-glow { from { opacity: .3; scale: .7; } to { opacity: 1; scale: 1.2; } }
+.butterfly-garden {
+  position: relative; z-index: 2; width: min(100%, 670px);
+  text-align: center; padding: 14px 8px; box-sizing: border-box;
+  animation: couponsCardReveal .8s ease both;
+}
+.butterfly-heading .card-badge { background: #fff8ee9c; border-color: #e4b2bb; }
+.butterfly-heading .coupons-title { color: #80506a; margin-top: 5px; text-shadow: 0 2px 10px #fff8e9; }
+.butterfly-heading .coupons-subtitle { color: #6b5366; margin: 8px auto 10px; }
+.butterfly-progress {
+  display: inline-block; border: 1px solid #b9c6ab; border-radius: 999px;
+  background: #fffaf0aa; color: #56745f; padding: 5px 13px; font: 600 .78rem 'Poppins',sans-serif;
+}
+.butterfly-flight-field {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 24px;
+  margin: 17px auto 24px; max-width: 510px;
+}
+.butterfly-flight-slot { min-width: 0; min-height: 160px; display: grid; place-items: center; }
+.coupon-butterfly {
+  --wing-light: #fdb5c8; --wing-mid: #ce689f; --wing-dark: #743b73;
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  width: min(100%, 150px); padding: 8px 6px; border: 0; background: transparent;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  animation: butterfly-flight 6s var(--flight-delay,0s) ease-in-out infinite;
+}
+.coupon-butterfly[data-theme='1'] { --wing-light:#d5c6ff; --wing-mid:#9c79cf; --wing-dark:#56468d; }
+.coupon-butterfly[data-theme='2'] { --wing-light:#ffe5a1; --wing-mid:#edaa58; --wing-dark:#995d48; }
+.coupon-butterfly[data-theme='3'] { --wing-light:#c0ead6; --wing-mid:#65bba9; --wing-dark:#357b82; }
+.coupon-butterfly:focus-visible { outline: 3px solid #b68b94; outline-offset: 2px; border-radius: 20px; }
+.coupon-butterfly:hover,.coupon-butterfly:focus-visible { animation-play-state: paused; }
+.butterfly-glow { position: absolute; inset: 5px 0 12px; background: radial-gradient(ellipse,#fff5cd88,transparent 70%); pointer-events: none; }
+.butterfly-shape {
+  position: relative; display: block; width: clamp(105px, 31vw, 145px); aspect-ratio: 1.16;
+  perspective: 420px; filter: drop-shadow(0 8px 7px #684b6e44);
+}
+.butterfly-wing {
+  position: absolute; width: 47%; overflow: hidden;
+  background:
+    radial-gradient(circle at 25% 24%,#fff1d4 0 3%,transparent 4%),
+    radial-gradient(circle at 37% 42%,#fff9dc 0 3%,transparent 4%),
+    radial-gradient(circle at 20% 61%,#fff2d6 0 2.5%,transparent 3.5%),
+    repeating-conic-gradient(from 25deg at 95% 90%,transparent 0deg 18deg,#593b6638 19deg 21deg,transparent 22deg 37deg),
+    radial-gradient(ellipse at 28% 25%,var(--wing-light),var(--wing-mid) 55%,var(--wing-dark));
+  border: 2px solid var(--wing-dark); box-sizing: border-box;
+  box-shadow: inset 0 0 0 3px #fff5e33b, inset 0 0 14px #513b7a40;
+}
+.upper-left,.upper-right { top: 4%; height: 59%; border-radius: 88% 15% 65% 28% / 58% 20% 75% 42%; }
+.lower-left,.lower-right {
+  top: 48%; height: 47%; width: 39%; border-radius: 18% 65% 80% 38% / 25% 58% 75% 84%;
+  background:
+    radial-gradient(circle at 38% 61%,#fff6e0 0 4%,var(--wing-dark) 5% 9%,#fff4d6aa 10% 13%,transparent 14%),
+    radial-gradient(ellipse at 30% 34%,var(--wing-light),var(--wing-mid) 60%,var(--wing-dark));
+}
+.upper-left,.lower-left { right: 50%; transform-origin: right center; animation: butterfly-flap-left .75s ease-in-out infinite alternate; }
+.upper-right,.lower-right { left: 50%; transform-origin: left center; animation: butterfly-flap-right .75s ease-in-out infinite alternate; }
+.upper-right { border-radius: 15% 88% 28% 65% / 20% 58% 42% 75%; }
+.lower-right { border-radius: 65% 18% 38% 80% / 58% 25% 84% 75%; }
+.butterfly-body {
+  position: absolute; z-index: 2; left: 50%; top: 21%; width: 8%; height: 66%; translate: -50% 0;
+  border-radius: 50%; background: linear-gradient(90deg,#54405c,#a77c91,#58405b); box-shadow: 0 1px 3px #49354644;
+}
+.butterfly-body::before,.butterfly-body::after {
+  position: absolute; content: ''; top: -15px; width: 13px; height: 17px; border-top: 2px solid #58405b; border-radius: 50%;
+}
+.butterfly-body::before { right: 2px; border-right: 1px solid #58405b; rotate: -35deg; }
+.butterfly-body::after { left: 2px; border-left: 1px solid #58405b; rotate: 35deg; }
+.butterfly-found {
+  position: absolute; top: 8px; right: 10px; width: 23px; height: 23px; border-radius: 50%;
+  display: grid; place-items: center; background: #eff9e1; color: #4c785e; border: 1px solid #83ac8a;
+  font-weight: 700; font-size: 13px;
+}
+.butterfly-tap-hint { margin-top: 8px; color: #5c5760; font: 600 .77rem 'Poppins',sans-serif; }
+@keyframes butterfly-flight {
+  0%,100% { transform: translate(0,2px) rotate(-5deg); }
+  25% { transform: translate(calc(15px * var(--flight-direction)), -13px) rotate(6deg); }
+  60% { transform: translate(calc(-12px * var(--flight-direction)), 7px) rotate(-3deg); }
+  82% { transform: translate(5px,-8px) rotate(4deg); }
+}
+@keyframes butterfly-flap-left { from { transform: rotateY(4deg) rotate(-3deg); } to { transform: rotateY(48deg) rotate(5deg); } }
+@keyframes butterfly-flap-right { from { transform: rotateY(-4deg) rotate(-3deg); } to { transform: rotateY(-48deg) rotate(5deg); } }
+.butterfly-garden .coupons-next-btn { min-width: min(100%, 260px); border-radius: 999px; background: linear-gradient(120deg,#91647e,#5e8d78); box-shadow: 0 8px 20px #765a7540; }
+
+/* A coupon flies out from the selected butterfly. */
+.butterfly-coupon-overlay {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  padding: 18px; background: #382a4b88; backdrop-filter: blur(5px);
+  animation: butterfly-overlay-in .25s ease both;
+}
+.butterfly-coupon-dialog {
+  width: min(100%, 420px); max-height: calc(100svh - 36px); overflow-y: auto;
+  padding: 8px; box-sizing: border-box; text-align: center;
+  animation: butterfly-coupon-reveal .7s cubic-bezier(.2,.8,.3,1) both;
+}
+.butterfly-coupon-dialog .revealed-ticket {
+  cursor: default; min-height: 165px; width: 100%; box-sizing: border-box;
+  border: 1px solid var(--accent); animation: none; overflow-wrap: anywhere;
+  box-shadow: 0 14px 28px #35223944;
+}
+.revealed-ticket .coupon-stub { justify-content: center; gap: 9px; }
+.revealed-ticket .coupon-body { padding: 14px 12px; }
+.revealed-ticket .coupon-body h4 { color: #6b4358; font-size: 1.1rem; }
+.revealed-ticket .coupon-body p { color: #5e505c; font-size: .85rem; line-height: 1.55; }
+.revealed-ticket .coupon-code { font-size: .9rem; }
+.coupon-recipient { color: #8d6478; font-size: .74rem; margin-top: 7px; }
+.coupon-close-btn {
+  margin-top: 14px; padding: 10px 23px; border: 1px solid #e0bec8; border-radius: 999px;
+  background: #fff6ea; color: #75445e; font: 600 .85rem 'Poppins',sans-serif; cursor: pointer;
+}
+.coupon-close-btn:focus-visible { outline: 3px solid #f2dca7; outline-offset: 3px; }
+@keyframes butterfly-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes butterfly-coupon-reveal {
+  from { opacity: 0; transform: translate(var(--reveal-x), var(--reveal-y)) scale(.18) rotate(-10deg); }
+  28% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 520px) {
+  .butterfly-garden { padding-inline: 4px; }
+  .butterfly-flight-field { gap: 5px 12px; margin-block: 12px 17px; }
+  .butterfly-flight-slot { min-height: 135px; }
+  .butterfly-shape { width: clamp(95px,32vw,124px); }
+  .butterfly-coupon-dialog .coupon-stub { width: 58px; min-width: 58px; }
+  .revealed-ticket .coupon-body { padding: 12px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coupon-butterfly,.butterfly-wing,.garden-firefly,.butterfly-coupon-overlay,.butterfly-coupon-dialog { animation: none; }
+}
+/* Realistic butterfly artwork with independent wing flapping. */
+.coupon-butterfly {
+  width: min(100%, 175px);
+  animation: butterfly-return-flight 4s var(--flight-delay,0s) ease-in-out infinite;
+}
+.butterfly-shape {
+  width: clamp(118px, 34vw, 175px); aspect-ratio: 3 / 2;
+  perspective: 460px; transform-style: preserve-3d;
+  filter: drop-shadow(0 7px 7px #684b6e44);
+}
+.butterfly-wing-art {
+  position: absolute; inset: 0;
+  background: url('/step9-butterfly.png') center / 100% 100% no-repeat;
+  transform-origin: center;
+}
+.art-left {
+  clip-path: inset(0 50% 0 0);
+  animation: real-wing-left .38s ease-in-out infinite alternate;
+}
+.art-right {
+  clip-path: inset(0 0 0 50%);
+  animation: real-wing-right .38s ease-in-out infinite alternate;
+}
+.art-body { clip-path: inset(0 47% 0 47%); }
+.coupon-butterfly[data-theme='1'] .butterfly-wing-art { filter: hue-rotate(270deg) saturate(.9); }
+.coupon-butterfly[data-theme='2'] .butterfly-wing-art { filter: hue-rotate(40deg) saturate(1.1); }
+.coupon-butterfly[data-theme='3'] .butterfly-wing-art { filter: hue-rotate(130deg) saturate(.85); }
+@keyframes real-wing-left {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(58deg); }
+}
+@keyframes real-wing-right {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-58deg); }
+}
+@keyframes butterfly-return-flight {
+  0%,100% { transform: translate(0,0) rotate(0deg); }
+  20% { transform: translate(calc(28px * var(--flight-direction)), -22px) rotate(12deg); }
+  45% { transform: translate(calc(-24px * var(--flight-direction)), -34px) rotate(-10deg); }
+  72% { transform: translate(calc(-16px * var(--flight-direction)), 14px) rotate(7deg); }
+  90% { transform: translate(4px,-5px) rotate(-4deg); }
+}
+@media (max-width: 520px) {
+  .butterfly-shape { width: clamp(108px, 34vw, 143px); }
+  .coupon-butterfly { width: min(100%, 150px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coupon-butterfly,.butterfly-wing-art { animation: none; }
+}

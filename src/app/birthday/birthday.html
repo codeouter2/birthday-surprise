@@ -29,8 +29,8 @@
 </div>
 
 <!-- AUDIO ELEMENTS -->
-<audio #bgMusic loop preload="none" [src]="backgroundMusicUrl" (error)="fallbackBackgroundMusic()"></audio>
-<audio #hbdSong [src]="config.step5Cake.songUrl || config.audio.birthdaySongUrl || '/hbd.mp3'" preload="auto" (error)="fallbackBirthdaySong()"></audio>
+<audio #bgMusic loop preload="none" [src]="backgroundMusicUrl" (error)="fallbackBackgroundMusic()" (ended)="restartBackgroundMusic()"></audio>
+<audio #hbdSong loop [src]="config.step5Cake.songUrl || config.audio.birthdaySongUrl || '/hbd.mp3'" preload="auto" (error)="fallbackBirthdaySong()" (playing)="onBirthdaySongPlaying()"></audio>
 
 <!-- COMBINED STEP TEMPLATES -->
 <app-step1-passcode
@@ -84,6 +84,9 @@
 <app-step8-proposal
   *ngIf="currentStep === 8 && (config.step8Proposal.enabled ?? true)"
   [config]="config.step8Proposal"
+  [isMuted]="isMuted"
+  (voiceNotePlaying)="onVoiceNotePlaying()"
+  (voiceNoteStopped)="onVoiceNoteStopped()"
   (celebrate)="triggerFlowerConfetti()"
   (next)="afterProposalNext()">
 </app-step8-proposal>
@@ -99,9 +102,35 @@
 <app-step10-gallery
   *ngIf="currentStep === 10"
   [config]="config.step10Gallery"
+  [hasNextStep]="enabledSteps.includes(11) || enabledSteps.includes(12)"
+  (next)="advance()"
   [meta]="config.meta"
   [gallerySongUrl]="config.step10Gallery.gallerySongUrl || config.audio.gallerySongUrl"
-  (galleryOpened)="onGalleryOpened()"
+  [isMuted]="isMuted"
+  (galleryPlaying)="onGalleryPlaying()"
+  (galleryMusicUnavailable)="onGalleryClosed()"
   (galleryClosed)="onGalleryClosed()">
 </app-step10-gallery>
-<div *ngIf="currentStep === 11" class="screen-overlay"><h2>Thank you! 💖</h2></div>
+<app-step11-scratch
+  *ngIf="currentStep === 11"
+  [config]="config.step11Scratch"
+  [hasNextStep]="enabledSteps.includes(12)"
+  (celebrate)="triggerFlowerConfetti()"
+  (next)="advance()">
+</app-step11-scratch>
+<app-step12-puzzle
+  *ngIf="currentStep === 12"
+  [config]="config.step12Puzzle"
+  (celebrate)="triggerFlowerConfetti()"
+  (next)="advance()">
+</app-step12-puzzle>
+<div *ngIf="currentStep === 13" class="screen-overlay surprise-thank-you">
+  <div class="thank-you-sparkles" aria-hidden="true">
+    <span>&#10022;</span><span>&#10022;</span><span>&#10022;</span><span>&#10022;</span><span>&#10022;</span>
+  </div>
+  <section class="thank-you-message">
+    <div class="thank-you-heart" aria-hidden="true">&#9829;</div>
+    <h1>Thank you, my love!</h1>
+    <p>Forever &amp; always.</p>
+  </section>
+</div>

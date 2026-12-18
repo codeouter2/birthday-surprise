@@ -1,58 +1,15 @@
-<div class="screen-overlay memory-screen">
+<div class="screen-overlay memory-screen" [class.tree-revealed]="stage === 'tree'">
   <!-- Colorful Ambient Orbs & Floating Hearts -->
   <div class="memory-ambient-bg" aria-hidden="true">
     <span class="mem-orb mo-1"></span>
     <span class="mem-orb mo-2"></span>
     <span class="mem-orb mo-3"></span>
-    <ng-template #bareTree>
-      <svg viewBox="0 0 200 420" preserveAspectRatio="none" focusable="false" class="memory-tree-drawing">
-        <path class="memory-tree-bark" d="M2 420 Q24 402 31 378 Q49 327 39 274 Q29 217 49 179 Q61 149 60 112 Q59 75 47 44 Q65 71 69 111 Q73 150 63 181 Q53 212 57 239 Q68 204 92 185 Q111 168 126 139 Q117 173 99 193 Q70 222 66 258 Q63 280 70 316 Q77 363 64 396 Q63 407 85 420Z" />
-        <path class="memory-tree-bark" d="M56 254 Q35 237 24 209 Q13 181 7 149 Q19 185 31 208 Q41 227 56 233Z M61 169 Q79 137 90 111 Q99 91 100 77 Q105 94 98 115 Q90 145 63 183Z M71 318 Q98 293 130 280 Q156 268 176 246 Q158 275 136 286 Q97 303 72 336Z M69 118 Q81 89 76 62 Q72 41 78 21 Q76 46 83 65 Q89 92 71 132Z" />
-        <path class="memory-tree-twigs" d="M94 109 Q109 105 116 91 M76 64 Q67 55 67 39 M124 143 Q136 139 142 126 M133 282 Q141 272 143 260 M157 270 Q174 272 183 265 M29 209 Q16 208 9 199" />
-        <path class="memory-tree-grain" d="M41 411 Q63 365 52 312 Q44 274 49 252 M55 340 Q59 364 51 385" />
-        <g class="memory-tree-lights">
-          <circle cx="66" cy="88" r="3" />
-          <circle cx="94" cy="113" r="3.3" />
-          <circle cx="122" cy="151" r="3.3" />
-          <circle cx="29" cy="214" r="3" />
-          <circle cx="134" cy="283" r="3.5" />
-          <circle cx="55" cy="268" r="3" />
-        </g>
-        <g class="memory-tree-sparks">
-          <path d="M68 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path d="M108 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path d="M132 128l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path d="M19 188l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path d="M57 227l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path d="M151 262l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-        </g>
-      </svg>
-    </ng-template>
-    <div class="memory-tree memory-tree-left"><ng-container *ngTemplateOutlet="bareTree"></ng-container></div>
-    <div class="memory-tree memory-tree-right"><ng-container *ngTemplateOutlet="bareTree"></ng-container></div>
-    <div class="album-guest album-guest-boy">
-      <span class="album-guest-legs"></span>
-      <span class="album-guest-shirt"></span>
-      <span class="album-guest-arm"></span>
-      <span class="album-guest-hair"></span>
-      <span class="album-guest-face"><span></span></span>
-      <span class="album-guest-detail"></span>
-    </div>
-    <div class="album-guest album-guest-girl">
-      <span class="album-guest-hair"></span>
-      <span class="album-guest-legs"></span>
-      <span class="album-guest-shirt"></span>
-      <span class="album-guest-arm"></span>
-      <span class="album-guest-face"><span></span></span>
-      <span class="album-guest-detail"></span>
-    </div>
+    <span class="evening-sun"></span>
+    <span class="evening-horizon horizon-back"></span>
+    <span class="evening-horizon horizon-front"></span>
+    <span class="evening-star star-a">&#10022;</span><span class="evening-star star-b">&#10022;</span>
+    <span class="evening-star star-c">&#10022;</span><span class="evening-star star-d">&#10022;</span>
   </div>
-
-  <div class="memory-heart-stage" aria-hidden="true">
-    <span class="memory-toss-heart">♥</span>
-    <span class="memory-catch-spark">✦</span>
-  </div>
-
   <div class="floating-hearts" aria-hidden="true">
     <span>💖</span>
     <span>✨</span>
@@ -62,53 +19,132 @@
     <span>💗</span>
   </div>
 
-  <div class="card-container memory-card">
-    <div class="gallery-badge">📸 SPECIAL MOMENTS GALLERY 📸</div>
-    <h2 class="memory-title">{{ config?.title }}</h2>
-    <p class="memory-subtitle">{{ config?.subtitle }}</p>
+  <!-- A heart opens as Cupid's arrow rises through it. -->
+  <div class="memory-entrance" *ngIf="stage === 'heart'" aria-hidden="true"
+       (animationend)="$event.target === $event.currentTarget && openIntro()">
+    <div class="heart-surprise">
+      <span class="heart-half heart-half-left">&#9829;</span>
+      <span class="heart-half heart-half-right">&#9829;</span>
+      <span class="heart-arrow"></span>
+      <span class="heart-flash">&#10022;</span>
+    </div>
+  </div>
 
-    <div class="polaroid-wrapper" *ngIf="photos.length > 0">
-      <div
-        class="polaroid-frame clickable"
-        [class.photo-animate]="isAnimating"
-        [style.borderTop]="'4px solid ' + activeAccent"
-        (click)="nextPhoto()"
-        title="Tap photo for next memory">
-        <div class="real-photo-stage">
-          <img
-            [src]="photos[currentPhotoIndex].url"
-            [alt]="photos[currentPhotoIndex].caption"
-            class="polaroid-img real-picture-fit" />
-          <span
-            class="moment-pill"
-            [style.backgroundColor]="activeAccent">
-            {{ photos[currentPhotoIndex].tag || ('Memory #' + (currentPhotoIndex + 1)) }}
-          </span>
-        </div>
-        <p class="polaroid-caption">{{ photos[currentPhotoIndex].caption }}</p>
+  <section class="memory-book" *ngIf="stage === 'intro'" [class.book-is-open]="bookOpened">
+    <div class="book-spread">
+      <div class="book-page book-left">
+        <span class="book-ornament" aria-hidden="true">&#10022; &#9829; &#10022;</span>
+        <div class="gallery-badge">SPECIAL MOMENTS GALLERY</div>
+        <h2 class="memory-title">{{ config?.title }}</h2>
+        <p class="memory-subtitle">{{ introSubtitle }}</p>
+        <span class="book-page-number" aria-hidden="true">1</span>
       </div>
-
-      <!-- Interactive Gallery Controls -->
-      <div class="gallery-controls" *ngIf="photos.length > 1">
-        <button type="button" class="gal-btn" (click)="prevPhoto()">← Prev</button>
-        <div class="photo-counter-badge">
-          {{ currentPhotoIndex + 1 }} of {{ photos.length }} ✨
-        </div>
-        <button type="button" class="gal-btn" (click)="nextPhoto()">Next →</button>
+      <div class="book-page book-right">
+        <p class="sweet-line" [innerHTML]="config?.sweetNoteHtml"></p>
+        <div class="final-tag">{{ config?.finalTag }}</div>
+        <span class="book-ornament" aria-hidden="true">&#10022; &#9829; &#10022;</span>
+        <span class="book-page-number" aria-hidden="true">2</span>
       </div>
+      <button type="button" class="book-cover" (click)="openBook()" [disabled]="bookOpened" aria-label="Open the memory book"><span class="book-cover-heart" aria-hidden="true">&#9829;</span><span class="book-cover-title">{{ config?.title }}</span><span class="book-cover-hint">Tap to open</span></button>
+    </div>
+    <button type="button" class="memory-swipe" [disabled]="!bookOpened" [class.is-dragging]="dragging"
+            [style.--swipe-progress]="swipeProgress + '%'"
+            (pointerdown)="startSwipe($event)" (pointermove)="moveSwipe($event)"
+            (pointerup)="finishSwipe($event)" (pointercancel)="cancelSwipe()"
+            (click)="onSwipeClick($event)" aria-label="Swipe right to reveal your memories">
+      <span class="memory-swipe-fill" aria-hidden="true"></span>
+      <span class="memory-swipe-text">{{ dragging ? (swipeProgress | number:'1.0-0') + '%' : 'Swipe to reveal memories' }}</span>
+      <span class="memory-swipe-thumb" aria-hidden="true">&#10095;</span>
+    </button>
+  </section>
+  <section class="memory-tree-gallery" *ngIf="stage === 'tree'" [attr.inert]="selectedPhoto ? '' : null">
+    <header class="memory-tree-header">
+      <h2>{{ config?.title }}</h2>
+      <p>Tap each hanging photo to open your memories.</p>
+      <span class="memory-progress" aria-live="polite">{{ viewedCount }} of {{ photos.length }} viewed</span>
+    </header>
 
+    <div class="photo-tree" *ngIf="photos.length" [class.few-photos]="photos.length <= 4">
+      <svg class="photo-tree-art" viewBox="0 0 500 650" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="memory-trunk" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#4b3836"/><stop offset=".5" stop-color="#9b724d"/><stop offset="1" stop-color="#493136"/>
+          </linearGradient>
+          <radialGradient id="memory-canopy">
+            <stop offset="0" stop-color="#a8bf80"/><stop offset=".55" stop-color="#648d68"/><stop offset="1" stop-color="#345c55"/>
+          </radialGradient>
+        </defs>
+        <g fill="url(#memory-canopy)" opacity=".88">
+          <ellipse cx="250" cy="157" rx="177" ry="125"/>
+          <ellipse cx="136" cy="224" rx="115" ry="116"/>
+          <ellipse cx="364" cy="224" rx="115" ry="116"/>
+          <ellipse cx="114" cy="350" rx="102" ry="115"/>
+          <ellipse cx="386" cy="350" rx="102" ry="115"/>
+          <ellipse cx="250" cy="350" rx="162" ry="156"/>
+          <ellipse cx="250" cy="92" rx="116" ry="72"/>
+        </g>
+        <g fill="#c7d28a" opacity=".23">
+          <ellipse cx="134" cy="117" rx="48" ry="29" transform="rotate(-20 134 117)"/>
+          <ellipse cx="245" cy="75" rx="58" ry="29"/><ellipse cx="356" cy="117" rx="48" ry="29" transform="rotate(20 356 117)"/>
+          <ellipse cx="67" cy="224" rx="37" ry="54" transform="rotate(30 67 224)"/><ellipse cx="437" cy="224" rx="37" ry="54" transform="rotate(-30 437 224)"/>
+          <ellipse cx="150" cy="310" rx="56" ry="28"/><ellipse cx="345" cy="310" rx="56" ry="28"/>
+          <ellipse cx="87" cy="375" rx="38" ry="44"/><ellipse cx="411" cy="375" rx="38" ry="44"/>
+          <ellipse cx="250" cy="420" rx="86" ry="38"/>
+        </g>
+        <g fill="none" stroke="url(#memory-trunk)" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M245 598 Q270 490 247 357 Q236 230 250 63" stroke-width="25"/>
+          <path d="M249 440 Q195 350 62 386 M250 440 Q305 350 438 386
+                   M248 330 Q171 242 58 270 M248 330 Q323 242 442 270
+                   M250 223 Q177 130 73 153 M250 223 Q326 130 427 153
+                   M250 130 Q212 61 104 63 M250 130 Q290 61 396 63" stroke-width="12"/>
+          <path d="M106 63 Q69 46 48 66 M394 63 Q430 46 452 66
+                   M73 153 Q40 140 25 161 M427 153 Q460 140 475 161
+                   M58 270 Q37 250 23 273 M442 270 Q463 250 477 273
+                   M62 386 Q40 368 24 389 M438 386 Q460 368 476 389" stroke-width="5"/>
+        </g>
+        <path d="M224 572 Q221 604 185 621 Q244 613 250 603 Q277 616 315 621 Q284 601 269 572Z" fill="url(#memory-trunk)"/>
+        <g fill="none" stroke="#ebc87e" stroke-width="1.3" opacity=".65">
+          <path d="M73 153 Q160 199 250 160 Q340 199 427 153 M58 270 Q156 312 248 276 Q343 312 442 270 M62 386 Q155 427 250 392 Q345 427 438 386"/>
+        </g>
+        <g fill="#ffe8a6" class="photo-tree-lights">
+          <circle cx="125" cy="177" r="3.5"/><circle cx="181" cy="181" r="3"/><circle cx="321" cy="181" r="3"/><circle cx="377" cy="177" r="3.5"/>
+          <circle cx="113" cy="290" r="3.5"/><circle cx="177" cy="295" r="3"/><circle cx="322" cy="295" r="3"/><circle cx="386" cy="290" r="3.5"/>
+          <circle cx="115" cy="406" r="3.5"/><circle cx="181" cy="411" r="3"/><circle cx="319" cy="411" r="3"/><circle cx="385" cy="406" r="3.5"/>
+          <circle cx="104" cy="66" r="3"/><circle cx="395" cy="68" r="3"/><circle cx="73" cy="152" r="3"/><circle cx="428" cy="153" r="3"/>
+          <circle cx="60" cy="269" r="3"/><circle cx="442" cy="270" r="3"/><circle cx="61" cy="387" r="3"/><circle cx="439" cy="386" r="3"/>
+          <circle cx="247" cy="128" r="3"/><circle cx="250" cy="231" r="3"/><circle cx="248" cy="335" r="3"/>
+        </g>
+        <ellipse cx="250" cy="625" rx="170" ry="13" fill="#162d3b" opacity=".45"/>
+      </svg>
+
+      <button type="button" class="hanging-photo" *ngFor="let photo of photos; let i = index"
+              [style.left.%]="photoPositions[i].left" [style.top.%]="photoPositions[i].top"
+              [style.--photo-delay]="i * 85 + 'ms'" [style.--photo-tilt]="i % 2 === 0 ? '-3deg' : '3deg'"
+              [class.viewed]="viewedPhotos.has(i)" [attr.aria-label]="'Open memory ' + (i + 1) + ': ' + photo.caption"
+              (click)="openPhoto(i, $event)">
+        <span class="photo-string" aria-hidden="true"></span>
+        <span class="hanging-photo-frame">
+          <img [src]="photo.url" [alt]="photo.caption" />
+          <span class="photo-number">{{ i + 1 }}</span>
+          <span class="photo-viewed" *ngIf="viewedPhotos.has(i)" aria-hidden="true">&#10003;</span>
+        </span>
+      </button>
     </div>
 
-    <div class="sweet-notes-box">
-      <p class="sweet-line" [innerHTML]="config?.sweetNoteHtml"></p>
-    </div>
-
-    <div class="final-tag">{{ config?.finalTag }}</div>
-
-    <div class="memory-next">
+    <p class="no-memory-photos" *ngIf="!photos.length">Your memories are still to come.</p>
+    <div class="memory-next" *ngIf="allViewed">
       <button type="button" class="btn-common action-btn colorful-gallery-btn" (click)="next.emit()">
         {{ config?.nextButtonText }}
       </button>
     </div>
+  </section>
+
+  <div class="memory-photo-overlay" *ngIf="selectedPhoto as photo" (click)="closePhoto()" (keydown.escape)="closePhoto()">
+    <section class="memory-photo-dialog" role="dialog" aria-modal="true" aria-label="Full memory photo" (click)="$event.stopPropagation()">
+      <button #photoClose type="button" class="memory-photo-close" (click)="closePhoto()" aria-label="Close photo">&#215;</button>
+      <img [src]="photo.url" [alt]="photo.caption" class="full-memory-photo" />
+      <p class="full-memory-caption">{{ photo.caption }}</p>
+      <span class="full-memory-tag" *ngIf="photo.tag">{{ photo.tag }}</span>
+    </section>
   </div>
 </div>

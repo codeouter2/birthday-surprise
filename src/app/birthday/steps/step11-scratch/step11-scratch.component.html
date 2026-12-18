@@ -1,0 +1,49 @@
+<div class="screen-overlay scratch-picture-screen">
+  <div class="scratch-ambient" aria-hidden="true">
+    <span class="scratch-sparkle sparkle-a">&#10022;</span>
+    <span class="scratch-sparkle sparkle-b">&#10022;</span>
+    <span class="scratch-sparkle sparkle-c">&#10022;</span>
+    <span class="scratch-sparkle sparkle-d">&#10022;</span>
+  </div>
+
+  <section class="scratch-experience">
+    <h2 class="scratch-heading">{{ config?.title }}</h2>
+    <p class="scratch-subtitle">{{ config?.subtitle }}</p>
+
+    <div class="scratch-photo-frame" *ngIf="imageUrl && !imageFailed" [class.is-revealed]="revealed">
+      <img class="scratch-hidden-photo" [src]="imageUrl" alt="Your surprise picture"
+           (load)="imageReady = true" (error)="onImageError()" />
+      <canvas #scratchCanvas width="640" height="800" class="scratch-foil"
+              [class.is-revealed]="revealed" [attr.tabindex]="revealed ? -1 : 0"
+              [attr.aria-hidden]="revealed ? 'true' : null"
+              aria-label="Scratch the picture with your finger or mouse. Press Enter to reveal."
+              (pointerdown)="startScratch($event)" (pointermove)="moveScratch($event)"
+              (pointerup)="finishScratch($event)" (pointercancel)="finishScratch($event)"
+              (lostpointercapture)="finishScratch($event)"
+              (keydown.enter)="revealPhoto()" (keydown.space)="$event.preventDefault(); revealPhoto()">
+      </canvas>
+      <span class="scratch-photo-loading" *ngIf="!imageReady">Loading your picture...</span>
+    </div>
+
+    <div class="scratch-progress-wrap" *ngIf="imageUrl && !imageFailed && !revealed">
+      <div class="scratch-progress-track" role="progressbar" aria-label="Picture revealed"
+           aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="scratchProgress">
+        <span [style.width.%]="scratchProgress"></span>
+      </div>
+      <span class="scratch-progress-label">{{ scratchProgress }}% revealed</span>
+    </div>
+
+    <div class="scratch-reveal-note" *ngIf="revealed">
+      <span aria-hidden="true">&#10022; &#9829; &#10022;</span>
+      <p>{{ config?.revealMessage }}</p>
+    </div>
+
+    <p class="scratch-image-empty" *ngIf="!imageUrl || imageFailed">
+      {{ imageFailed ? 'This picture could not be loaded.' : 'Your surprise picture has not been added yet.' }}
+    </p>
+
+    <button *ngIf="revealed || !imageUrl || imageFailed" type="button" class="btn-common scratch-next-btn" (click)="next.emit()">
+      {{ nextButtonText }}
+    </button>
+  </section>
+</div>

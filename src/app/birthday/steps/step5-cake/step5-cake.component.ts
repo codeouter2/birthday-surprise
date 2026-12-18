@@ -26,6 +26,8 @@ export class Step5CakeComponent implements OnChanges, OnDestroy {
   @Output() blowCandle = new EventEmitter<void>();
   @Output() next = new EventEmitter<void>();
 
+  stage: 'intro' | 'cake' | 'cutting' | 'cut' | 'message' = 'intro';
+
   private hbdAudio: HTMLAudioElement | null = null;
   private hasTriggeredSong = false;
 
@@ -47,12 +49,26 @@ export class Step5CakeComponent implements OnChanges, OnDestroy {
     this.stopHappyBirthdaySong();
   }
 
+  showCake(): void {
+    this.stage = 'cake';
+  }
+
   onCakeTap(): void {
+    if (this.stage !== 'cake') return;
+    this.stage = 'cutting';
     if (!this.isCandleBlown) {
       this.hasTriggeredSong = true;
       this.playHappyBirthdaySong();
     }
     this.blowCandle.emit();
+  }
+
+  finishCut(): void {
+    if (this.stage === 'cutting') this.stage = 'cut';
+  }
+
+  showCelebration(): void {
+    if (this.stage === 'cut') this.stage = 'message';
   }
 
   playHappyBirthdaySong(): void {
@@ -64,6 +80,7 @@ export class Step5CakeComponent implements OnChanges, OnDestroy {
     this.stopHappyBirthdaySong();
     this.hbdAudio = new Audio(src);
     this.hbdAudio.volume = 0.75;
+    this.hbdAudio.loop = true;
     this.hbdAudio.muted = this.isMuted;
     this.hbdAudio.play().catch((err) => {
       console.warn('Happy Birthday audio playback blocked or unavailable:', err);

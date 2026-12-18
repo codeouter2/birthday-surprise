@@ -185,3 +185,55 @@
   align-items: center;
   justify-content: center;
 }
+/* A warm final thank-you after the last enabled surprise. */
+.surprise-thank-you {
+  min-height: 100svh;
+  isolation: isolate;
+  text-align: center;
+  overflow: hidden;
+  color: #fff4e5;
+  background: radial-gradient(ellipse at 50% 40%,#a85d82,#64405f 55%,#2f253f 100%);
+}
+.thank-you-message {
+  position: relative;
+  z-index: 2;
+  width: min(100%,520px);
+  padding: 22px 10px;
+  animation: thank-you-arrive .9s cubic-bezier(.22,.8,.3,1) both;
+}
+.thank-you-heart {
+  font: 700 clamp(6rem, 28vw, 11rem)/1 Georgia,serif;
+  color: #ff98b9;
+  text-shadow: 0 7px 0 #a94776,0 0 40px #ffc1d96b;
+  animation: thank-you-heartbeat 2.1s .4s ease-in-out infinite;
+}
+.thank-you-message h1 {
+  color: #fff4dc;
+  font: 700 clamp(2.6rem, 10vw, 4.5rem)/1.1 'Dancing Script', Georgia, serif;
+  margin: 22px 0 10px;
+  text-shadow: 0 2px 16px #3e234c55;
+}
+.thank-you-message p {
+  color: #ffe1cd;
+  font: 500 clamp(.9rem, 4vw, 1.2rem)/1.5 'Poppins',sans-serif;
+  margin: 0;
+  animation: thank-you-arrive .7s .5s both;
+}
+.thank-you-sparkles { position: absolute; inset: 0; pointer-events: none; }
+.thank-you-sparkles span {
+  position: absolute;
+  color: #ffe9b5;
+  text-shadow: 0 0 15px #ffe2a3;
+  animation: thank-you-sparkle 2.7s ease-in-out infinite alternate;
+}
+.thank-you-sparkles span:nth-child(1) { top: 18%; left: 18%; font-size: 1.4rem; }
+.thank-you-sparkles span:nth-child(2) { top: 23%; right: 19%; animation-delay: -.6s; }
+.thank-you-sparkles span:nth-child(3) { bottom: 26%; left: 13%; animation-delay: -1.3s; }
+.thank-you-sparkles span:nth-child(4) { bottom: 20%; right: 17%; font-size: 1.6rem; animation-delay: -.8s; }
+.thank-you-sparkles span:nth-child(5) { top: 12%; left: 50%; animation-delay: -1.7s; }
+@keyframes thank-you-arrive { from { opacity: 0; translate: 0 24px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes thank-you-heartbeat { 0%,100% { scale: 1; } 45% { scale: 1.08; } 60% { scale: 1.02; } 75% { scale: 1.05; } }
+@keyframes thank-you-sparkle { from { opacity: .25; scale: .65; } to { opacity: 1; scale: 1.15; } }
+@media (prefers-reduced-motion: reduce) {
+  .thank-you-message,.thank-you-heart,.thank-you-message p,.thank-you-sparkles span { animation: none; }
+}

@@ -1,72 +1,34 @@
 <div class="screen-overlay coupons-screen">
-  <!-- Soft Celebratory Ambient Glows & Floating Icons -->
   <div class="coupons-ambient-bg" aria-hidden="true">
-    <span class="coup-orb co-1"></span>
-    <span class="coup-orb co-2"></span>
-    <span class="coup-orb co-3"></span>
-
-    <span class="coup-float cf-1">🎟️</span>
-    <span class="coup-float cf-2">💖</span>
-    <span class="coup-float cf-3">✨</span>
-    <span class="coup-float cf-4">🎁</span>
+    <span class="coup-orb co-1"></span><span class="coup-orb co-2"></span><span class="coup-orb co-3"></span>
+    <span class="garden-firefly ff-one">&#10022;</span><span class="garden-firefly ff-two">&#10022;</span>
+    <span class="garden-firefly ff-three">&#10022;</span><span class="garden-firefly ff-four">&#10022;</span>
   </div>
 
-  <div class="card-container coupons-card">
-    <div class="card-badge">{{ config.badgeText }}</div>
-    <h2 class="coupons-title">{{ config.title }}</h2>
-    <p class="coupons-subtitle">{{ config.subtitle }}</p>
+  <section class="butterfly-garden" [attr.inert]="selectedCoupon ? '' : null">
+    <header class="butterfly-heading">
+      <div class="card-badge" *ngIf="config.badgeText">{{ config.badgeText }}</div>
+      <h2 class="coupons-title">{{ config.title }}</h2>
+      <p class="coupons-subtitle">{{ butterflySubtitle }}</p>
+      <span class="butterfly-progress" *ngIf="coupons.length" aria-live="polite">{{ claimedCount }} of {{ coupons.length }} revealed</span>
+    </header>
 
-    <div class="coupons-grid">
-      <div
-        class="coupon-ticket"
-        *ngFor="let coupon of config.coupons; let i = index"
-        [attr.data-theme]="i % 4"
-        [class.claimed]="!!claimed[i]"
-        (click)="claim(i, $event)"
-        title="Tap to claim this voucher!">
-
-        <!-- Side Ticket Punch-Out Notches -->
-        <span class="ticket-notch notch-left" aria-hidden="true"></span>
-        <span class="ticket-notch notch-right" aria-hidden="true"></span>
-
-        <!-- Left Stub (Icon + Pass Number) -->
-        <div class="coupon-stub">
-          <span class="stub-tag">VIP PASS</span>
-          <div class="coupon-icon-wrap">
-            <span class="coupon-icon">{{ coupon.icon }}</span>
-          </div>
-          <span class="stub-serial">NO. 0{{ i + 1 }}</span>
-        </div>
-
-        <!-- Perforated Tear Line -->
-        <div class="ticket-perforation" aria-hidden="true"></div>
-
-        <!-- Main Voucher Body -->
-        <div class="coupon-body">
-          <div class="voucher-top-meta">
-            <span class="validity-pill">100% FREE • ANYTIME</span>
-            <span class="tap-action-hint">{{ claimed[i] ? 'Claimed ✓' : 'Tap to Claim' }}</span>
-          </div>
-
-          <h4>{{ coupon.title }}</h4>
-          <p>{{ coupon.description }}</p>
-
-          <div class="voucher-footer-row">
-            <span class="coupon-code">
-              {{
-                claimed[i]
-                  ? 'CLAIMED BY ' + (recipientName || 'YOU').toUpperCase() + ' 💖'
-                  : 'CODE: ' + coupon.code
-              }}
-            </span>
-            <span class="mini-barcode" aria-hidden="true">||| | || |||</span>
-          </div>
-        </div>
-
-        <!-- Realistic Ink Stamp When Claimed -->
-        <div class="redeemed-stamp" *ngIf="claimed[i]">
-          <span>✓ REDEEMED</span>
-        </div>
+    <div class="butterfly-flight-field" *ngIf="coupons.length">
+      <div class="butterfly-flight-slot" *ngFor="let coupon of coupons; let i = index">
+        <button type="button" class="coupon-butterfly" [attr.data-theme]="i % 4"
+                [class.butterfly-claimed]="claimed[i]" [style.--flight-delay]="i * -0.72 + 's'"
+                [style.--flight-direction]="i % 2 === 0 ? 1 : -1"
+                [attr.aria-label]="claimed[i] ? 'View revealed coupon ' + coupon.title : 'Reveal surprise coupon ' + (i + 1)"
+                (click)="openCoupon(i, $event)">
+          <span class="butterfly-glow" aria-hidden="true"></span>
+          <span class="butterfly-shape" aria-hidden="true">
+            <span class="butterfly-wing-art art-left"></span>
+            <span class="butterfly-wing-art art-right"></span>
+            <span class="butterfly-wing-art art-body"></span>
+          </span>
+          <span class="butterfly-found" *ngIf="claimed[i]" aria-hidden="true">&#10003;</span>
+          <span class="butterfly-tap-hint">{{ claimed[i] ? 'View coupon' : 'Tap to reveal' }}</span>
+        </button>
       </div>
     </div>
 
@@ -75,5 +37,29 @@
         {{ config.nextButtonText }}
       </button>
     </div>
+  </section>
+
+  <!-- The butterfly reveals its individual voucher. -->
+  <div class="butterfly-coupon-overlay" *ngIf="selectedCoupon as coupon" (click)="closeCoupon()" (keydown.escape)="closeCoupon()">
+    <section class="butterfly-coupon-dialog" role="dialog" aria-modal="true" aria-labelledby="butterfly-coupon-title"
+             [style.--reveal-x]="revealX + 'px'" [style.--reveal-y]="revealY + 'px'" (click)="$event.stopPropagation()">
+      <div class="coupon-ticket revealed-ticket" [attr.data-theme]="(selectedIndex ?? 0) % 4">
+        <span class="ticket-notch notch-left" aria-hidden="true"></span>
+        <span class="ticket-notch notch-right" aria-hidden="true"></span>
+        <div class="coupon-stub">
+          <span class="stub-tag">VIP PASS</span>
+          <div class="coupon-icon-wrap"><span class="coupon-icon">{{ coupon.icon }}</span></div>
+        </div>
+        <div class="ticket-perforation" aria-hidden="true"></div>
+        <div class="coupon-body">
+          <div class="voucher-top-meta"><span class="validity-pill">100% FREE &bull; ANYTIME</span></div>
+          <h4 id="butterfly-coupon-title">{{ coupon.title }}</h4>
+          <p>{{ coupon.description }}</p>
+          <div class="voucher-footer-row"><span class="coupon-code">CODE: {{ coupon.code }}</span></div>
+          <span class="coupon-recipient" *ngIf="recipientName">For {{ recipientName }} &#9829;</span>
+        </div>
+      </div>
+      <button #couponClose type="button" class="coupon-close-btn" (click)="closeCoupon()">Close coupon</button>
+    </section>
   </div>
 </div>

@@ -32,6 +32,21 @@ export class Step1PasscodeComponent implements OnInit, AfterViewInit {
   passcodeInput = '';
   errorMessage = false;
 
+  // Palace door intro
+  doorOpening = false;
+  doorGone = false;
+  doorEntered = false;
+
+  openDoor(): void {
+    if (this.doorOpening) return;
+    this.doorOpening = true;
+    setTimeout(() => (this.doorGone = true), 3000);
+    setTimeout(() => {
+      this.doorEntered = true;
+      if (this.mode === 'pin') setTimeout(() => this.focusBox(0), 500);
+    }, 5800);
+  }
+
   ngOnInit(): void {
     const pinLength = String(this.config?.correctPin ?? this.config?.birthdayPin ?? '').length || 6;
     this.pinDigits = new Array(pinLength).fill('');
@@ -41,7 +56,7 @@ export class Step1PasscodeComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    if (this.mode === 'pin') {
+    if (this.mode === 'pin' && this.doorEntered) {
       setTimeout(() => this.focusBox(0), 120);
     }
   }

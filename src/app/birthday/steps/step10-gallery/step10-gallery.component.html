@@ -1,5 +1,6 @@
-<audio #galleryAudio [src]="gallerySongUrl" loop preload="auto" (error)="fallbackGalleryMusic($event)"></audio>
-<div class="step-container finale-screen">
+<audio #galleryAudio [src]="gallerySongUrl" loop preload="auto" [muted]="isMuted" (error)="fallbackGalleryMusic($event)" (playing)="onGalleryMusicPlaying()"></audio>
+<div class="step-container finale-screen" [class.has-custom-background]="!!backgroundImageUrl" [class.introduction-open]="introductionOpen">
+  <img class="finale-background-photo" *ngIf="backgroundImageUrl" [src]="backgroundImageUrl" alt="" aria-hidden="true" (error)="backgroundImageFailed = true" />
   <!-- Celebratory Ambient Glows & Drifting Confetti/Hearts -->
   <div class="finale-ambient-bg" aria-hidden="true">
     <span class="finale-orb fo-1"></span>
@@ -14,8 +15,49 @@
     <span class="finale-float ff-6">💕</span>
   </div>
 
+  <!-- An elegant ribbon-wrapped heart opens the gallery introduction. -->
+  <div class="finale-heart-entrance" *ngIf="!introductionOpen">
+    <button type="button" class="finale-heart-gift" [class.opening]="openingIntroduction"
+            [disabled]="openingIntroduction" (click)="openIntroduction()"
+            (animationend)="$event.target === $event.currentTarget && finishIntroduction()"
+            aria-label="Open your gallery introduction">
+      <svg viewBox="0 0 320 290" aria-hidden="true" class="finale-heart-art">
+        <defs>
+          <linearGradient id="finaleHeartGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f6c5c9"/><stop offset=".42" stop-color="#d78ba2"/><stop offset="1" stop-color="#9a4d76"/>
+          </linearGradient>
+          <linearGradient id="finaleRibbonGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#f3cd89"/><stop offset="1" stop-color="#bc824b"/>
+          </linearGradient>
+          <clipPath id="finaleHeartClip"><path d="M160 270C130 246 16 169 16 91C16 25 102 -3 160 61C218 -3 304 25 304 91C304 169 190 246 160 270Z"/></clipPath>
+        </defs>
+        <path d="M160 270C130 246 16 169 16 91C16 25 102 -3 160 61C218 -3 304 25 304 91C304 169 190 246 160 270Z" fill="url(#finaleHeartGradient)" stroke="#f5d5a2" stroke-width="4"/>
+        <path d="M160 255C132 232 28 163 28 92C28 39 103 11 160 74C217 11 292 39 292 92C292 163 188 232 160 255Z" fill="none" stroke="#ffe6b7" stroke-width="1.2" stroke-dasharray="2 5"/>
+        <g class="finale-heart-ribbon" clip-path="url(#finaleHeartClip)">
+          <path d="M135 30H185V283H135Z" fill="url(#finaleRibbonGradient)" opacity=".94"/>
+          <path d="M0 114H320V152H0Z" fill="url(#finaleRibbonGradient)" opacity=".95"/>
+          <path d="M144 30V280M177 30V280M0 122H320M0 144H320" stroke="#fff6d0" stroke-width="1.2" opacity=".8"/>
+        </g>
+        <g class="finale-heart-bow" fill="url(#finaleRibbonGradient)" stroke="#b98150" stroke-width="1.2">
+          <path d="M160 128C113 63 77 81 100 117Q117 144 160 136Z"/>
+          <path d="M160 128C207 63 243 81 220 117Q203 144 160 136Z"/>
+          <path d="M151 133Q136 151 114 176L133 169L144 190L162 140Z"/>
+          <path d="M169 133Q184 151 206 176L187 169L176 190L158 140Z"/>
+          <ellipse cx="160" cy="131" rx="14" ry="11"/>
+        </g>
+        <g fill="#fff1c8" class="finale-heart-sparkles">
+          <path d="M70 74l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+          <path d="M246 180l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+          <circle cx="86" cy="180" r="3"/><circle cx="250" cy="76" r="3"/>
+        </g>
+      </svg>
+      <span class="heart-open-prompt">Tap to open</span>
+    </button>
+    <p class="finale-heart-caption">A little keepsake from my heart</p>
+  </div>
+
   <!-- Finale Keepsake Card -->
-  <div class="card-container final-card">
+  <div class="card-container final-card" *ngIf="introductionOpen">
     <div class="card-badge">{{ config?.badgeText }}</div>
     <h2 class="finale-heading">{{ config?.heading }}</h2>
     <p class="final-letter-text">{{ config?.letterBody }}</p>
@@ -37,6 +79,9 @@
         <span class="signature-prefix">{{ config?.signaturePrefix }}</span>
         <strong class="signature-name" *ngIf="config?.senderName">{{ config.senderName }}</strong>
       </div>
+    </div>
+    <div class="gallery-next-surprise">
+      <button type="button" class="btn-common btn-gallery-trigger" (click)="next.emit()">{{ hasNextStep ? 'Continue to your next surprise' : 'Finish surprise' }}</button>
     </div>
   </div>
 </div>

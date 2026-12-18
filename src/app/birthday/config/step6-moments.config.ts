@@ -1,6 +1,6 @@
 export const STEP6_MOMENTS_CONFIG = {
   title: 'Our Favorite Moments 📸',
-  subtitle: 'Tap the photo frame to flip through memories',
+  subtitle: 'Discover the memories hanging on our tree.',
   sweetNoteHtml: 'From our very first conversation to every smile since — <strong>every moment with you is my favorite memory.</strong>',
   finalTag: 'Forever & Always 💖',
   nextButtonText: 'Open Your Letter 💌',

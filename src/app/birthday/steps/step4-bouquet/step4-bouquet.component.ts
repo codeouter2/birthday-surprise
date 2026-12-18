@@ -12,4 +12,21 @@ export class Step4BouquetComponent {
   @Input() config: any;
   @Output() confetti = new EventEmitter<void>();
   @Output() next = new EventEmitter<void>();
+
+  stage: 'closed' | 'opening' | 'bouquet' | 'message' = 'closed';
+
+  openGift(): void {
+    if (this.stage === 'closed') this.stage = 'opening';
+  }
+
+  revealBouquet(): void {
+    if (this.stage !== 'opening') return;
+    this.stage = 'bouquet';
+    this.confetti.emit();
+  }
+
+  showMessage(): void {
+    this.stage = 'message';
+    this.confetti.emit();
+  }
 }

@@ -1,4 +1,4 @@
-import { Component, Input, ElementRef, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, Input, ElementRef, HostListener, ViewChild, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BIRTHDAY_CONFIG } from './config';
 
@@ -12,6 +12,8 @@ import { Step7LetterComponent } from './steps/step7-letter/step7-letter.componen
 import { Step8ProposalComponent } from './steps/step8-proposal/step8-proposal.component';
 import { Step9CouponsComponent } from './steps/step9-coupons/step9-coupons.component';
 import { Step10GalleryComponent } from './steps/step10-gallery/step10-gallery.component';
+import { Step11ScratchComponent } from './steps/step11-scratch/step11-scratch.component';
+import { Step12PuzzleComponent } from './steps/step12-puzzle/step12-puzzle.component';
 
 interface BurstParticle {
   id: number;
@@ -38,7 +40,9 @@ interface BurstParticle {
     Step7LetterComponent,
     Step8ProposalComponent,
     Step9CouponsComponent,
-    Step10GalleryComponent
+    Step10GalleryComponent,
+    Step11ScratchComponent,
+    Step12PuzzleComponent
   ],
   templateUrl: './birthday.html',
   styleUrls: ['./birthday.css']
@@ -46,12 +50,12 @@ interface BurstParticle {
 export class BirthdayComponent {
   @Input() config = BIRTHDAY_CONFIG;
   @Input() currentStep = 1;
-  @Input() enabledSteps: number[] = [1,2,3,4,5,6,7,8,9,10];
-  advance(): void { this.currentStep = this.enabledSteps.find(n => n > this.currentStep) ?? 11; }
+  @Input() enabledSteps: number[] = [1,2,3,4,5,6,7,8,9,10,11,12];
+  advance(): void { this.currentStep = this.enabledSteps.find(n => n > this.currentStep) ?? 13; }
 
   // Audio State
   isMuted = false;
-  activeTrack: 'bg' | 'hbd' | 'gallery' = 'bg';
+  activeTrack: 'bg' | 'hbd' | 'gallery' | 'voice' = 'bg';
   private failedBackgroundMusicUrl = '';
   private backgroundPlaybackRequested = false;
 
@@ -100,8 +104,21 @@ export class BirthdayComponent {
   private playAudio(ref?: ElementRef<HTMLAudioElement>): void {
     if (!ref?.nativeElement) return;
     if (ref === this.bgMusicRef) this.backgroundPlaybackRequested = true;
+    ref.nativeElement.loop = true;
     ref.nativeElement.muted = this.isMuted;
     ref.nativeElement.play().catch(() => {});
+  }
+
+  @HostListener('click')
+  resumeBackgroundOnInteraction(): void {
+    if (this.currentStep <= 1 || this.isMuted || this.activeTrack !== 'bg') return;
+    if (this.bgMusicRef?.nativeElement.paused) this.playAudio(this.bgMusicRef);
+  }
+
+  restartBackgroundMusic(): void {
+    if (this.backgroundPlaybackRequested && this.activeTrack === 'bg' && !this.isMuted) {
+      this.playAudio(this.bgMusicRef);
+    }
   }
 
   private pauseAudio(ref?: ElementRef<HTMLAudioElement>): void {
@@ -117,7 +134,16 @@ export class BirthdayComponent {
   }
 
   fallbackBirthdaySong(): void {
-    if (this.config?.step5Cake) this.config.step5Cake.songUrl = '/hbd.mp3';
+    const audio = this.hbdSongRef?.nativeElement;
+    if (!audio) return;
+    if (this.activeTrack === 'hbd') {
+      this.activeTrack = 'bg';
+      this.playAudio(this.bgMusicRef);
+    }
+    if (audio.getAttribute('src') === '/hbd.mp3') return;
+    this.config.step5Cake.songUrl = '/hbd.mp3';
+    audio.src = '/hbd.mp3';
+    if (this.currentStep === 5 && this.isCandleBlown) this.playAudio(this.hbdSongRef);
   }
 
   goToBalloonScreen(): void {
@@ -135,8 +161,6 @@ export class BirthdayComponent {
   blowOutCandle(): void {
     if (this.isCandleBlown) return;
     this.isCandleBlown = true;
-    this.pauseAudio(this.bgMusicRef);
-    this.activeTrack = 'hbd';
     this.playAudio(this.hbdSongRef);
 
     this.spawnCelebrationBurst(
@@ -145,6 +169,15 @@ export class BirthdayComponent {
       ['#ff0055', '#ffd700', '#00f5d4', '#ff85a1'],
       36
     );
+  }
+
+  onBirthdaySongPlaying(): void {
+    if (this.currentStep !== 5 || !this.isCandleBlown) {
+      this.pauseAudio(this.hbdSongRef);
+      return;
+    }
+    this.activeTrack = 'hbd';
+    this.pauseAudio(this.bgMusicRef);
   }
 
   afterCakeNext(): void {
@@ -163,7 +196,20 @@ export class BirthdayComponent {
     this.advance();
   }
 
+  onVoiceNotePlaying(): void {
+    if (this.currentStep !== 8) return;
+    this.activeTrack = 'voice';
+    this.pauseAudio(this.bgMusicRef);
+  }
+
+  onVoiceNoteStopped(): void {
+    if (this.activeTrack !== 'voice') return;
+    this.activeTrack = 'bg';
+    this.playAudio(this.bgMusicRef);
+  }
+
   afterProposalNext(): void {
+    this.onVoiceNoteStopped();
     this.advance();
   }
 
@@ -171,7 +217,7 @@ export class BirthdayComponent {
     this.advance();
   }
 
-  onGalleryOpened(): void {
+  onGalleryPlaying(): void {
     this.pauseAudio(this.bgMusicRef);
     this.activeTrack = 'gallery';
   }

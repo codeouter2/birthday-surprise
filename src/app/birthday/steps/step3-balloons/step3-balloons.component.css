@@ -303,3 +303,221 @@
     animation: none;
   }
 }
+
+/* Individual balloon letters */
+.completed-slot { border-style: solid; background: #fffaf3; }
+.completed-check {
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; color: #322138; font-weight: 700; box-shadow: 0 0 0 3px white;
+}
+.letter-backdrop {
+  position: fixed; inset: 0; z-index: 12; display: grid; place-items: center;
+  padding: 20px; background: #432b483f; backdrop-filter: blur(3px);
+  animation: letter-backdrop-in .25s ease both;
+}
+.balloon-letter {
+  position: relative; width: min(340px, 100%); max-height: calc(100svh - 40px);
+  animation: letter-fly-in .65s cubic-bezier(.18,.85,.3,1) both;
+}
+.letter-envelope {
+  position: absolute; inset: 18px -5px -7px; border-radius: 15px;
+  background: linear-gradient(155deg, #ffe9ce, var(--letter-color, #eab9c9));
+  border: 1px solid #d7a67b;
+  box-shadow: 0 18px 40px #462b4459;
+}
+.letter-envelope::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 55%;
+  background: linear-gradient(#fff1d9, #e8bc9e);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top; animation: letter-flap .55s .2s ease-in-out both;
+}
+.letter-seal {
+  position: absolute; z-index: 1; left: 50%; top: 31%; translate: -50% 0;
+  display: grid; place-items: center; width: 32px; height: 32px;
+  background: #b84b6c; border-radius: 50%; color: #fff2cb;
+  animation: letter-seal-out .3s .2s ease both;
+}
+.letter-paper {
+  position: relative; max-height: calc(100svh - 54px); overflow-y: auto;
+  padding: 23px 22px 19px; text-align: center;
+  background: linear-gradient(145deg, #fffdf6, #fff3e7);
+  border: 2px solid var(--letter-color, #d8ac9a); border-radius: 12px;
+  box-shadow: inset 0 0 0 5px #fff8ea, 0 7px 20px #75514522;
+  animation: letter-paper-rise .6s .48s cubic-bezier(.2,.8,.25,1) both;
+}
+.letter-ornament { color: #bc8c55; font-size: 1.15rem; letter-spacing: 5px; }
+.letter-paper h3 {
+  font: 700 clamp(1.8rem, 7vw, 2.4rem)/1.1 'Caveat', cursive;
+  margin: 7px 0 10px; overflow-wrap: anywhere;
+}
+.letter-paper p {
+  font-size: .94rem; color: #69413e; line-height: 1.65;
+  margin: 0 0 18px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.letter-close {
+  border: 1px solid #c38c8f; border-radius: 999px; background: #a94b68;
+  color: white; padding: 10px 24px; font: 600 .85rem 'Poppins', sans-serif;
+  cursor: pointer;
+}
+.letter-close:focus-visible { outline: 3px solid #d29c66; outline-offset: 3px; }
+@keyframes letter-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes letter-fly-in {
+  from { opacity: 0; transform: translate(var(--pop-x), var(--pop-y)) scale(.2) rotate(-12deg); }
+  30% { opacity: 1; }
+  to { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); }
+}
+@keyframes letter-flap { from { transform: rotateX(0); } to { transform: rotateX(180deg); } }
+@keyframes letter-seal-out { to { opacity: 0; transform: scale(.5); } }
+@keyframes letter-paper-rise {
+  from { opacity: 0; translate: 0 24px; scale: .9; }
+  to { opacity: 1; translate: 0 -4px; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-backdrop, .balloon-letter, .letter-paper { animation: none; }
+  .letter-envelope::before, .letter-seal { display: none; }
+}
+.completed-slot {
+  position: relative; overflow: hidden;
+  background: linear-gradient(145deg, #fffefa, #fff0e3);
+  box-shadow: 0 5px 14px #a86d4820;
+  animation: revealed-word-pop .65s cubic-bezier(.2,.8,.3,1) both;
+}
+.completed-slot .slot-label { font-size: 1rem; font-weight: 700; }
+.completed-slot .completed-check { animation: revealed-check .55s .12s ease both; }
+.completed-slot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, #fff9 50%, transparent 65%);
+  animation: revealed-card-shine .85s .2s ease-out both;
+}
+@keyframes revealed-word-pop {
+  0% { opacity: 0; transform: scale(.87) translateY(6px); }
+  65% { opacity: 1; transform: scale(1.035); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes revealed-check {
+  from { opacity: 0; transform: scale(.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes revealed-card-shine {
+  from { translate: -130% 0; }
+  to { translate: 130% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .completed-slot, .completed-slot .completed-check, .completed-slot::after { animation: none; }
+}
+/* A layered cloudscape behind the rising balloons. */
+.sky-backdrop-decor {
+  background:
+    radial-gradient(ellipse at 75% 8%, #fff8d9b3, transparent 38%),
+    linear-gradient(180deg, #87c9f2 0%, #bce4fa 42%, #eaf7ff 76%, #fff2e8 100%);
+}
+.sky-cloud {
+  position: absolute; width: var(--cloud-width, 240px); aspect-ratio: 2.7;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 80%, #e9f4ff 0%, #fff 55%, #fff 70%);
+  filter: drop-shadow(0 10px 14px #6eacd033);
+  opacity: var(--cloud-opacity, .88);
+  animation: sky-cloud-drift 18s ease-in-out infinite alternate;
+}
+.sky-cloud::before, .sky-cloud::after {
+  content: ""; position: absolute; background: radial-gradient(circle at 40% 30%, #fff 48%, #edf7ff 100%);
+  border-radius: 50%;
+}
+.sky-cloud::before { width: 43%; aspect-ratio: 1; bottom: 15%; left: 16%; }
+.sky-cloud::after { width: 48%; aspect-ratio: 1; bottom: 12%; right: 12%; }
+.cloud-1 { top: 11%; left: -5%; --cloud-width: clamp(180px, 30vw, 380px); animation-delay: -5s; }
+.cloud-2 { top: 24%; right: -8%; --cloud-width: clamp(160px, 24vw, 310px); animation-delay: -11s; }
+.cloud-3 { top: 45%; left: 8%; --cloud-width: clamp(125px, 21vw, 265px); --cloud-opacity: .6; animation-delay: -8s; }
+.cloud-4 { top: 58%; right: 4%; --cloud-width: clamp(160px, 28vw, 340px); --cloud-opacity: .75; animation-delay: -15s; }
+.cloud-5 { bottom: -3%; left: -8%; --cloud-width: clamp(220px, 42vw, 540px); animation-delay: -3s; }
+.cloud-6 { bottom: -4%; right: -7%; --cloud-width: clamp(200px, 44vw, 570px); animation-delay: -12s; }
+.bo-1, .bo-2 { opacity: .22; }
+@keyframes sky-cloud-drift { from { translate: -12px 0; } to { translate: 25px -8px; } }
+@media (prefers-reduced-motion: reduce) { .sky-cloud { animation: none; } }
+/* The card arrives before the first balloon rises. */
+.balloon-card {
+  animation: balloon-card-rise 1.1s cubic-bezier(.2,.85,.3,1) both;
+}
+@keyframes balloon-card-rise {
+  0% { opacity: 0; transform: translateY(65vh) scale(.96); }
+  75% { opacity: 1; transform: translateY(-5px) scale(1); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .balloon-card { animation: none; } }
+/* Airy sky-colored card palette */
+.balloon-card {
+  background: linear-gradient(155deg, #ffffff 0%, #f5fbff 58%, #e8f4ff 100%);
+  border: 1px solid #fff;
+  box-shadow: 0 22px 55px #417aab35, 0 0 0 5px #ffffff70, inset 0 1px 0 white;
+}
+.balloon-card::before {
+  background: linear-gradient(90deg, #84bfe6, #e7b6ce, #f6dca1, #84bfe6);
+  background-size: 200% 100%;
+}
+.balloon-title {
+  background: linear-gradient(125deg, #274d72, #467caa 55%, #795a91);
+  background-clip: text; -webkit-background-clip: text;
+}
+.balloon-card .balloon-subtitle { color: #506c82; }
+.waiting-slot {
+  background: #ffffffb8; color: #4b6075;
+  border-width: 1px; box-shadow: 0 4px 12px #548ab00a;
+}
+.completed-slot {
+  background: linear-gradient(145deg, #fff, #edf7ff);
+  box-shadow: 0 5px 14px #548ab01e;
+}
+.next-btn-container .btn-common {
+  background: linear-gradient(110deg, #4082b6, #6d66a8);
+  box-shadow: 0 8px 20px #4c78a94d;
+}
+/* Visible burst at the balloon before its letter opens. */
+.balloon-pop-celebration {
+  position: fixed; z-index: 8; width: 0; height: 0; pointer-events: none;
+}
+.pop-ring {
+  position: absolute; width: 110px; height: 110px;
+  border: 4px solid var(--pop-color, #f5b2c8); border-radius: 50%;
+  box-shadow: 0 0 14px #fff, inset 0 0 15px #fff;
+  animation: balloon-pop-ring .65s ease-out both;
+}
+.pop-star {
+  position: absolute; font-size: 25px; color: #ffcf5d;
+  text-shadow: 0 1px 3px #ae7835, 0 0 10px #fff;
+  animation: balloon-pop-star .7s cubic-bezier(.15,.8,.3,1) both;
+}
+.star-1 { --star-x: -65px; --star-y: -64px; }
+.star-2 { --star-x: 60px; --star-y: -50px; color: #ff80af; }
+.star-3 { --star-x: -73px; --star-y: 43px; color: #c48df2; }
+.star-4 { --star-x: 66px; --star-y: 49px; }
+@keyframes balloon-pop-ring {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(.15); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+}
+@keyframes balloon-pop-star {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(.3); }
+  45% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--star-x), var(--star-y)) rotate(80deg) scale(.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-ring, .pop-star { animation: none; opacity: .8; }
+}
+/* Make the pop readable even on a narrow phone screen. */
+.balloon-pop-celebration { z-index: 30; }
+.pop-ring {
+  width: 130px; height: 130px; border-width: 6px;
+  animation-duration: .85s;
+}
+.pop-star {
+  font-size: clamp(26px, 7vw, 34px); font-weight: 700;
+  text-shadow: 0 1px 4px #7e4966, 0 0 8px #fff;
+  animation-duration: .95s;
+}
+.star-5 { --star-x: -16px; --star-y: -82px; color: #f29257; }
+.star-6 { --star-x: 78px; --star-y: 0px; color: #69a6dd; }
+.star-7 { --star-x: -18px; --star-y: 75px; color: #ed73a0; }
+.star-8 { --star-x: -82px; --star-y: -4px; color: #c18ae5; }
+@media (max-width: 600px) {
+  .pop-ring { width: 112px; height: 112px; }
+  .pop-star { font-size: 29px; }
+}

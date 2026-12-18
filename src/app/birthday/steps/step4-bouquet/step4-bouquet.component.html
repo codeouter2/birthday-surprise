@@ -15,27 +15,39 @@
     <span class="drift-petal dp-8">💖</span>
   </div>
 
-  <div class="card-container bouquet-card">
-    <div class="bouquet-badge">💐 FOR YOU, ALWAYS 💐</div>
-
-    <div class="real-tulip-container" (click)="confetti.emit()">
-      <img
-        [src]="config?.imageUrl"
-        alt="Birthday bouquet"
-        class="real-tulip-img"
-        [style.height.px]="config?.imageHeight || null" />
-      <span class="photo-chip">Tap for Petals 🌸</span>
-    </div>
-
-    <h2 class="flirt-title">{{ config?.title }}</h2>
-    <h3 class="flirt-subtitle">{{ config?.subtitle }}</h3>
-    <p class="flirt-text" [innerHTML]="config?.messageHtml"></p>
-    <div class="keep-smiling-tag">{{ config?.tagText }}</div>
-
-    <div class="next-btn-container">
-      <button type="button" class="btn-common colorful-next-btn" (click)="next.emit()">
-        {{ config?.nextButtonText }}
+  <section class="bouquet-surprise" [class.has-message]="stage === 'message'">
+    <div class="gift-intro" *ngIf="stage === 'closed' || stage === 'opening'">
+      <h2 class="gift-heading">A little surprise for you</h2>
+      <button type="button" class="bouquet-gift" [class.opening]="stage === 'opening'"
+              [disabled]="stage === 'opening'" aria-label="Open your surprise gift"
+              (click)="openGift()" (animationend)="$event.target === $event.currentTarget && revealBouquet()">
+        <span class="gift-halo"></span>
+        <span class="gift-body"><span class="gift-ribbon"></span></span>
+        <span class="gift-lid"><span class="gift-bow"></span></span>
+        <span class="gift-seal" aria-hidden="true">&#9829;</span>
       </button>
+      <p class="gift-hint">Tap to open your gift</p>
     </div>
-  </div>
+
+    <div class="bouquet-reveal" *ngIf="stage === 'bouquet' || stage === 'message'">
+      <h2 class="flirt-title">{{ config?.title }}</h2>
+      <button type="button" class="real-tulip-container" (click)="showMessage()"
+              [attr.aria-label]="stage === 'message' ? 'Shower petals' : 'Reveal your bouquet message'">
+        <img [src]="config?.imageUrl" alt="Birthday bouquet" class="real-tulip-img"
+             [style.height.px]="config?.imageHeight || null" />
+        <span class="photo-chip">{{ stage === 'message' ? 'Tap for petals' : 'Tap to reveal your message' }}</span>
+      </button>
+      <p class="flirt-subtitle">{{ config?.subtitle }}</p>
+      <div class="bouquet-note" *ngIf="stage === 'message'" aria-live="polite">
+        <span class="note-decoration" aria-hidden="true">&#10022; &#9829; &#10022;</span>
+        <p class="flirt-text" [innerHTML]="config?.messageHtml"></p>
+        <div class="keep-smiling-tag">{{ config?.tagText }}</div>
+        <div class="next-btn-container">
+          <button type="button" class="btn-common colorful-next-btn" (click)="next.emit()">
+            {{ config?.nextButtonText }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>

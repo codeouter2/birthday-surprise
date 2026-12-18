@@ -1,4 +1,4 @@
-<div class="screen-overlay proposal-screen" [class.is-accepted-screen]="hasAccepted">
+<div class="screen-overlay proposal-screen" [class.is-accepted-screen]="hasAccepted" [class.voice-screen]="voiceScreen">
   <!-- Soft Romantic Ambient Backdrop -->
   <div class="proposal-ambient-bg" aria-hidden="true">
     <span class="prop-orb po-1"></span>
@@ -9,28 +9,48 @@
     <span class="prop-petal pp-4">🌹</span>
   </div>
 
-  <div class="card-container proposal-card">
+<div class="proposal-launch-reveal" *ngIf="proposalStep === 2 && !sceneStarted" aria-hidden="true"></div>
+  <div class="card-container proposal-card" *ngIf="!voiceScreen" [class.scene-open]="proposalStep >= 2" [class.rocket-launching]="launching">
     <div class="proposal-badge">💍 A SPECIAL MOMENT 💍</div>
-    <h2 class="proposal-heading">{{ config?.heading }}</h2>
     <p class="proposal-subheading" *ngIf="proposalStep === 1">{{ config?.tapPrompt }}</p>
 
     <!-- Step 1: Tactile Gift Box -->
-    <div class="gift-box-wrapper" *ngIf="proposalStep === 1" (click)="openGift()">
-      <div class="gift-shadow"></div>
-      <div class="gift-box">
-        <div class="gift-lid">
-          <div class="ribbon-bow"></div>
-        </div>
-        <div class="gift-body">
-          <div class="ribbon-vertical"></div>
-          <div class="ribbon-horizontal"></div>
+    <button type="button" class="gift-box-wrapper" *ngIf="proposalStep === 1"
+            [class.launching]="launching" [disabled]="launching" (click)="openGift()"
+            aria-label="Open the gift and launch the surprise">
+      <span class="gift-shadow"></span>
+      <span class="gift-box">
+        <span class="gift-lid"><span class="ribbon-bow"></span></span>
+        <span class="gift-body">
+          <span class="ribbon-vertical"></span>
+          <span class="ribbon-horizontal"></span>
+        </span>
+        <span class="proposal-rocket" *ngIf="launching" aria-hidden="true"
+              (animationend)="$event.target === $event.currentTarget && finishGiftLaunch()">
+          <span class="rocket-nose"></span><span class="rocket-shell"><span class="rocket-window"></span></span>
+          <span class="rocket-fin rocket-fin-left"></span><span class="rocket-fin rocket-fin-right"></span>
+          <span class="rocket-flame"></span>
+        </span>
+        <span class="rocket-smoke" *ngIf="launching" aria-hidden="true"><span></span><span></span><span></span></span>
+      </span>
+      <span class="tap-hint">{{ launching ? 'Your surprise is taking off!' : config?.tapHint }}</span>
+    </button>
+    <div class="proposal-teaser" *ngIf="proposalStep === 2 && !sceneStarted">
+      <h2 class="proposal-heading">{{ config?.heading }}</h2>
+            <div class="proposal-watch" *ngIf="countdown > 0" role="timer" [attr.aria-label]="countdown + ' seconds remaining'">
+        <span class="watch-strap top"></span><span class="watch-strap bottom"></span>
+        <div class="watch-face">
+          <span class="watch-countdown-label">GET READY</span>
+          <span class="watch-digits">{{ '0' + countdown }}<small>s</small></span>
+          <span class="watch-progress"><span [style.width.%]="countdown * 20"></span></span>
         </div>
       </div>
-      <p class="tap-hint">{{ config?.tapHint }}</p>
+      <button *ngIf="countdown === 0" type="button" class="btn-common proposal-start-btn" (click)="startScene()">Excited to see?</button>
     </div>
 
+
     <!-- Step 2 & 3: Lifelike Animated Proposal Scene -->
-    <div class="story-illustration-card fade-in" *ngIf="proposalStep >= 2">
+    <div class="story-illustration-card fade-in" *ngIf="sceneStarted && proposalStep >= 2">
       <div class="illustration-scene" [class.accepted-glow]="hasAccepted">
         <svg viewBox="0 0 520 360" class="scene-svg">
           <defs>
@@ -88,9 +108,9 @@
           <path d="M 0 272 Q 260 235 520 275 L 520 360 L 0 360 Z" fill="url(#frontHillGrad)" />
 
           <!-- Ground Shadows Under Characters -->
-          <ellipse cx="376" cy="285" rx="34" ry="7" fill="rgba(27, 67, 50, 0.35)" />
-          <ellipse cx="160" cy="303" rx="28" ry="6" fill="rgba(27, 67, 50, 0.3)" *ngIf="proposalStep === 2" />
-          <ellipse cx="264" cy="299" rx="38" ry="7" fill="rgba(27, 67, 50, 0.35)" *ngIf="proposalStep === 3" />
+          <ellipse cx="376" cy="303" rx="34" ry="7" fill="rgba(27, 67, 50, 0.35)" />
+          <ellipse cx="110" cy="303" rx="28" ry="6" fill="rgba(27, 67, 50, 0.3)" class="walking-shadow" *ngIf="proposalStep === 2" />
+          <ellipse cx="314" cy="299" rx="38" ry="7" fill="rgba(27, 67, 50, 0.35)" *ngIf="proposalStep === 3" />
 
           <!-- Blossom Tree on Right -->
           <g class="tree-group">
@@ -102,48 +122,107 @@
 
           <!-- Her Character (Swaying & Happy) -->
           <g class="her-character happy-sway" transform="translate(342, 194)">
+            <text class="character-name" x="34" y="-21" text-anchor="middle" [attr.textLength]="girlName.length > 10 ? 90 : null" lengthAdjust="spacingAndGlyphs">{{ girlName }}</text>
             <!-- Flowing Hair -->
             <path
               d="M 18 14 Q 34 -12 50 14 C 57 45 48 68 55 84 C 43 78 40 52 34 32 C 25 52 21 78 16 84 C 18 62 12 40 18 14 Z"
               fill="#3b1f12" />
+            <!-- Legs and rounded shoes beneath the dress -->
+            <path d="M25 84 L24 103 M43 84 L44 103" fill="none" stroke="#ffd6bf" stroke-width="7" stroke-linecap="round"/>
+            <path d="M24 101 Q18 101 18 106 Q18 109 29 109 L30 102Z" fill="#854761" stroke="#6e3653" stroke-width="1"/>
+            <path d="M44 101 Q50 101 50 106 Q50 109 39 109 L38 102Z" fill="#854761" stroke="#6e3653" stroke-width="1"/>
             <!-- Dress -->
             <path d="M 22 36 L 8 88 Q 34 94 60 88 L 46 36 Z" fill="url(#dressGrad)" />
             <!-- Arm -->
             <path d="M 23 43 Q 13 56 17 67" fill="none" stroke="#ffe5d9" stroke-width="5.5" stroke-linecap="round" />
-            <!-- Head & Expressive Face -->
-            <circle cx="34" cy="20" r="14" fill="#ffe5d9" />
-            <path d="M 27 20 Q 29.5 17.5 32 20" fill="none" stroke="#2b1912" stroke-width="2" stroke-linecap="round" />
-            <path d="M 36 20 Q 38.5 17.5 41 20" fill="none" stroke="#2b1912" stroke-width="2" stroke-linecap="round" />
-            <ellipse cx="26" cy="24" rx="3.2" ry="1.8" fill="#ff758f" opacity="0.65" />
-            <ellipse cx="42" cy="24" rx="3.2" ry="1.8" fill="#ff758f" opacity="0.65" />
-            <path d="M 30.5 25 Q 34 29.5 37.5 25" fill="none" stroke="#c9184a" stroke-width="2" stroke-linecap="round" />
+            <!-- Soft, expressive face -->
+            <g transform="translate(34,20)">
+              <circle cx="-17" cy="2" r="4" fill="#f6c9b0"/>
+              <circle cx="17" cy="2" r="4" fill="#f6c9b0"/>
+              <ellipse rx="18" ry="19" fill="#ffe4d1" stroke="#d99c89" stroke-width=".8"/>
+              <path d="M-17 -5Q-19 -23 0 -21Q18 -23 19 -5Q10 -7 5 -16Q-2 -6 -17 -5Z" fill="#4c2b23"/>
+              <path d="M-13 -12Q-4 -20 5 -17" fill="none" stroke="#8a5140" stroke-width="2" stroke-linecap="round"/>
+              <g class="cute-eyes">
+                <ellipse cx="-7" cy="1" rx="4.2" ry="5.2" fill="#4d2b35"/><ellipse cx="7" cy="1" rx="4.2" ry="5.2" fill="#4d2b35"/>
+                <circle cx="-8.2" cy="-.7" r="1.5" fill="#fff"/><circle cx="5.8" cy="-.7" r="1.5" fill="#fff"/>
+                <circle cx="-5.7" cy="3.2" r=".7" fill="#fff5d4"/><circle cx="8.3" cy="3.2" r=".7" fill="#fff5d4"/>
+              </g>
+              <path d="M-11 -6Q-7 -8 -3 -6M3 -6Q7 -8 11 -6" fill="none" stroke="#855748" stroke-width="1" stroke-linecap="round"/>
+              <ellipse cx="-12" cy="7" rx="4" ry="2.2" fill="#fa8fa1" opacity=".8"/>
+              <ellipse cx="12" cy="7" rx="4" ry="2.2" fill="#fa8fa1" opacity=".8"/>
+              <path d="M-4 9Q0 13 4 9" fill="none" stroke="#ad4d67" stroke-width="1.7" stroke-linecap="round"/>
+              <circle cx="-18" cy="5" r="2" fill="#f8dc92"/><circle cx="18" cy="5" r="2" fill="#f8dc92"/>
+              <path d="M13 -15Q20 -23 24 -14Q22 -7 13 -13Q7 -5 4 -12Q6 -19 13 -15Z" fill="#f8a6bd" stroke="#c86c94" stroke-width=".7"/>
+              <circle cx="14" cy="-14" r="2.7" fill="#fff0d1"/>
+            </g>
           </g>
 
           <!-- Step 2: Walking Toward Her With Stride & Heartbeat -->
-          <g class="him-character walking-stride" *ngIf="proposalStep === 2" transform="translate(130, 188)">
-            <circle cx="30" cy="18" r="14" fill="#ffe5d9" />
-            <path d="M 16 14 Q 30 1 44 14 Z" fill="#2b1912" />
+          <g class="him-character walking-stride" *ngIf="proposalStep === 2" transform="translate(80, 188)" (animationend)="$event.target === $event.currentTarget && finishWalk()">
+            <text class="character-name" x="30" y="-19" text-anchor="middle" [attr.textLength]="boyName.length > 10 ? 90 : null" lengthAdjust="spacingAndGlyphs">{{ boyName }}</text>
+            <g transform="translate(30, 18)">
+              <circle cx="-16" cy="1" r="4" fill="#f4c9b1"/><circle cx="16" cy="1" r="4" fill="#f4c9b1"/>
+              <ellipse rx="17.5" ry="18.5" fill="#ffe2ce" stroke="#dba588" stroke-width=".8"/>
+              <path d="M-17 -5Q-19 -20 -5 -23Q5 -27 12 -21Q20 -17 18 -5Q10 -7 8 -15Q-1 -8 -17 -5Z" fill="#382835"/>
+              <path d="M-12 -15Q-3 -23 8 -19" stroke="#76505a" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <g class="cute-eyes">
+                <ellipse cx="-7" cy="0" rx="4" ry="5" fill="#49303a"/><ellipse cx="7" cy="0" rx="4" ry="5" fill="#49303a"/>
+                <circle cx="-8" cy="-1.4" r="1.5" fill="#fff"/><circle cx="6" cy="-1.4" r="1.5" fill="#fff"/>
+                <circle cx="-5.5" cy="2.7" r=".7" fill="#fff4d6"/><circle cx="8.5" cy="2.7" r=".7" fill="#fff4d6"/>
+              </g>
+              <path d="M-11 -6Q-7 -8 -3 -6M3 -6Q7 -8 11 -6" stroke="#785246" stroke-width="1" fill="none" stroke-linecap="round"/>
+              <ellipse cx="-11" cy="7" rx="3.7" ry="2" fill="#ef8c98" opacity=".7"/><ellipse cx="11" cy="7" rx="3.7" ry="2" fill="#ef8c98" opacity=".7"/>
+              <path d="M-4 8Q0 13 4 8" fill="none" stroke="#a95562" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
             <path d="M 17 33 L 43 33 L 47 80 L 13 80 Z" fill="url(#jacketGrad)" />
             <path d="M 41 42 Q 53 50 56 44" fill="none" stroke="#ffd1b3" stroke-width="5.5" stroke-linecap="round" />
             <rect x="18" y="80" width="9" height="35" rx="3.5" fill="#22223b" class="leg-left-walk" />
             <rect x="33" y="80" width="9" height="35" rx="3.5" fill="#22223b" class="leg-right-walk" />
-            <text x="20" y="-6" font-size="16" class="walk-heart-pulse">💗</text>
+            <text x="20" y="-34" font-size="16" class="walk-heart-pulse">💗</text>
           </g>
 
           <!-- Step 3: Kneeling & Presenting Ring Box -->
-          <g class="him-character kneeling-pop" *ngIf="proposalStep === 3" transform="translate(238, 206)">
-            <circle cx="26" cy="12" r="14" fill="#ffe5d9" />
-            <path d="M 12 8 Q 26 -5 40 8 Z" fill="#2b1912" />
+          <g class="him-character kneeling-pop" *ngIf="proposalStep === 3" transform="translate(288, 206)">
+            <text class="character-name" x="26" y="-25" text-anchor="middle" [attr.textLength]="boyName.length > 10 ? 90 : null" lengthAdjust="spacingAndGlyphs">{{ boyName }}</text>
+            <g transform="translate(26, 12)">
+              <!-- Three-quarter face, turned toward her on the right -->
+              <circle cx="-14" cy="2" r="4.5" fill="#f4c9b1" stroke="#dba588" stroke-width=".6"/>
+              <path d="M-13 -16Q-19 -9 -16 6Q-13 19 2 19Q15 18 17 8L21 4Q23 2 19 0L17 -8Q12 -20 -2 -20Z"
+                    fill="#ffe2ce" stroke="#dba588" stroke-width=".8"/>
+              <path d="M-17 -5Q-19 -20 -5 -23Q5 -27 12 -21Q20 -17 17 -6Q12 -9 9 -15Q-2 -6 -17 -5Z" fill="#382835"/>
+              <path d="M-12 -15Q-3 -23 8 -19" stroke="#76505a" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <g class="cute-eyes">
+                <ellipse cx="5" cy="0" rx="4" ry="5" fill="#49303a"/>
+                <ellipse cx="15" cy="-1" rx="2.4" ry="4.4" fill="#49303a"/>
+                <circle cx="6.3" cy="-1.5" r="1.5" fill="#fff"/>
+                <circle cx="15.5" cy="-2.2" r=".9" fill="#fff"/>
+              </g>
+              <path d="M1 -6Q5 -8 9 -6M12 -6Q15 -8 17 -6" stroke="#785246" stroke-width="1" fill="none" stroke-linecap="round"/>
+              <ellipse cx="3" cy="7" rx="4.3" ry="2.1" fill="#ef8c98" opacity=".75"/>
+              <path d="M10 10Q13 13 16 8" fill="none" stroke="#a95562" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
             <path d="M 14 26 L 38 26 L 42 64 L 10 64 Z" fill="url(#jacketGrad)" />
             <!-- Standing & Kneeling Legs -->
             <path d="M 12 64 L 36 64 L 36 92 L 24 92 Z" fill="#22223b" />
             <path d="M 8 80 L -18 80 L -18 92 L 8 92 Z" fill="#22223b" />
             <!-- Extended Arm Holding Ring Box -->
-            <path d="M 35 35 Q 52 40 62 34" fill="none" stroke="#ffd1b3" stroke-width="5.5" stroke-linecap="round" />
+            <path d="M 35 35 Q 56 37 72 28" fill="none" stroke="#ffd1b3" stroke-width="5.5" stroke-linecap="round" />
             <!-- Velvet Ring Box + Sparkling Diamond -->
-            <rect x="58" y="24" width="16" height="12" rx="2.5" fill="#9d0208" stroke="#ffd166" stroke-width="1.2" />
-            <polygon points="66,14 70,19 66,24 62,19" fill="#caf0f8" stroke="#0077b6" stroke-width="0.9" class="diamond-twinkle" />
-            <circle cx="66" cy="19" r="16" fill="url(#ringSparkleGrad)" class="ring-aura" />
+            <rect x="68" y="18" width="16" height="12" rx="2.5" fill="#9d0208" stroke="#ffd166" stroke-width="1.2" />
+            <polygon points="76,8 80,13 76,18 72,13" fill="#caf0f8" stroke="#0077b6" stroke-width="0.9" class="diamond-twinkle" />
+            <circle cx="76" cy="13" r="16" fill="url(#ringSparkleGrad)" class="ring-aura" />
+          </g>
+
+          <!-- Romantic dialogue appears beside each character. -->
+          <g class="proposal-dialogue boy-dialogue" *ngIf="proposalStep === 3">
+            <rect x="183" y="108" width="126" height="34" rx="17" fill="#fff8ef" stroke="#e3a6b9" stroke-width="1.5"/>
+            <path d="M270 140 L286 153 L283 139" fill="#fff8ef" stroke="#e3a6b9" stroke-width="1.5" stroke-linejoin="round"/>
+            <text x="246" y="130" text-anchor="middle">I love you &#9829;</text>
+          </g>
+          <g class="proposal-dialogue girl-dialogue" *ngIf="hasAccepted">
+            <rect x="328" y="97" width="172" height="34" rx="17" fill="#fff4f8" stroke="#de8fac" stroke-width="1.5"/>
+            <path d="M368 129 L378 145 L384 128" fill="#fff4f8" stroke="#de8fac" stroke-width="1.5" stroke-linejoin="round"/>
+            <text x="414" y="119" text-anchor="middle">I love you too &#9829;</text>
           </g>
 
           <!-- Celebration Hearts When Accepted -->
@@ -157,7 +236,7 @@
       </div>
 
       <div class="proposal-story-text">
-        <div *ngIf="proposalStep === 2" class="story-step-1 fade-in">
+        <div *ngIf="proposalStep === 2 && walkFinished" class="story-step-1 fade-in">
           <p class="story-p"><i>{{ config?.walkingQuote }}</i></p>
           <button type="button" class="btn-common glow-btn" (click)="kneel()">
             {{ config?.listenButtonText }}
@@ -180,12 +259,39 @@
           </div>
 
           <div class="letter-footer fade-in-up" *ngIf="hasAccepted">
-            <button type="button" class="btn-common glow-btn surprise-next-btn" (click)="next.emit()">
-              {{ config?.nextButtonText }}
+            <button type="button" class="btn-common glow-btn surprise-next-btn" (click)="continueSurprise()">
+              {{ voiceNoteUrl ? 'Continue to your special surprise' : config?.nextButtonText }}
             </button>
           </div>
         </div>
       </div>
     </div>
   </div>
+  <section class="voice-delivery-screen" *ngIf="voiceScreen">
+    <div class="voice-sky" aria-hidden="true"><span></span><span></span><span></span></div>
+    <h2 class="voice-delivery-heading">A special delivery, just for you</h2>
+    <div class="voice-flight-area" aria-hidden="true">
+      <span class="voice-delivery-plane"><i class="fa-solid fa-plane"></i><span class="voice-plane-trail"></span></span>
+    </div>
+    <div class="voice-note-delivery">
+      <button type="button" class="voice-note-gift" [class.is-playing]="voicePlaying" [disabled]="!deliveryReady"
+              (animationend)="$event.target === $event.currentTarget && finishDelivery()"
+              (click)="toggleVoiceNote()" [attr.aria-label]="voicePlaying ? 'Pause your voice note' : 'Play your voice note'">
+        <span class="voice-gift-icon" aria-hidden="true">
+          <span class="voice-gift-bow"></span><span class="voice-gift-lid"></span><span class="voice-gift-body"></span>
+          <span class="voice-gift-play"><ng-container *ngIf="voicePlaying">&#10074;&#10074;</ng-container><ng-container *ngIf="!voicePlaying">&#9654;</ng-container></span>
+        </span>
+        <span class="voice-gift-title">{{ voicePlaying ? 'Listening to your message' : 'A voice note, just for you' }}</span>
+        <span class="voice-gift-hint">{{ voicePlaying ? 'Tap to pause' : 'Tap to listen' }}</span>
+      </button>
+      <audio #voiceAudio [src]="voiceNoteUrl" [muted]="isMuted" preload="none"
+             (playing)="onVoicePlaybackStarted()" (pause)="onVoicePlaybackStopped()"
+             (ended)="onVoicePlaybackStopped()" (error)="onVoicePlaybackError()"></audio>
+      <p class="voice-note-status" *ngIf="voiceNoteError" role="status">{{ voiceNoteError }}</p>
+      <p class="voice-note-status" *ngIf="isMuted && voicePlaying">Unmute music to hear the voice note.</p>
+    </div>
+    <button *ngIf="deliveryReady" type="button" class="btn-common voice-delivery-next" (click)="continueSurprise()">
+      {{ config?.nextButtonText }}
+    </button>
+  </section>
 </div>

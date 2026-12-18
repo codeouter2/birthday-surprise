@@ -292,7 +292,9 @@ export class StartSurpriseComponent implements OnInit {
   adminPlanId: PlanConfig['id'] = 'premium';
   get activeAdminPlan(): PlanConfig | null { return this.adminPlans.find(plan => plan.id === this.adminPlanId) || null; }
   get stepLimit(): number {
-    const limit = this.isAdminMode ? this.activeAdminPlan?.maxSteps : this.activePlan?.maxSteps;
+    const plan = this.isAdminMode ? this.activeAdminPlan : this.activePlan;
+    if (plan?.id === 'pro-premium') return this.availableSteps.length;
+    const limit = plan?.maxSteps;
     return Math.max(1, Math.min(this.availableSteps.length, Number(limit) || 1));
   }
 
@@ -310,7 +312,7 @@ export class StartSurpriseComponent implements OnInit {
       this.isAdminMode = true;
       this.adminPlans = await this.rtdbService.getPlans();
       this.adminPlanId = this.adminPlans[0]?.id || 'premium';
-      this.selectedStepIds = ['step1'];
+      this.onAdminPlanChange();
       return;
     }
     await this.router.navigateByUrl('/start-surprise', { replaceUrl: true });
@@ -327,7 +329,7 @@ export class StartSurpriseComponent implements OnInit {
       if (!this.activePlan) { this.errorMsg = 'The plan configuration could not be loaded.'; return; }
       this.enrollment = enrollment;
       this.existingProject = existingProject;
-      this.selectedStepIds = ['step1'];
+      this.selectedStepIds = enrollment.plan === 'pro-premium' ? this.availableSteps.map(step => step.id) : ['step1'];
       this.errorMsg = '';
       this.noPlanFound = false;
     } catch (error) { this.errorMsg = error instanceof Error ? error.message : 'Could not check your plan.'; }
@@ -340,7 +342,7 @@ export class StartSurpriseComponent implements OnInit {
     else if (!selected) this.selectedStepIds = this.selectedStepIds.filter(stepId => stepId !== id);
   }
 
-  onAdminPlanChange(): void { this.selectedStepIds = ['step1']; }
+  onAdminPlanChange(): void { this.selectedStepIds = this.adminPlanId === 'pro-premium' ? this.availableSteps.map(step => step.id) : ['step1']; }
 
   async continueExisting(): Promise<void> {
     if (!this.existingProject || !this.enrollment) return;

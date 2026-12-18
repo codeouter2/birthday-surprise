@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface CouponItem {
@@ -39,6 +39,42 @@ export class Step9CouponsComponent {
   @Output() claimedChange = new EventEmitter<boolean[]>();
   @Output() couponClaimed = new EventEmitter<CouponClaimedEvent>();
   @Output() next = new EventEmitter<void>();
+
+  selectedIndex: number | null = null;
+  revealX = 0;
+  revealY = 0;
+  private selectedButterfly: HTMLButtonElement | null = null;
+
+  @ViewChild('couponClose') set couponClose(button: ElementRef<HTMLButtonElement> | undefined) {
+    button?.nativeElement.focus();
+  }
+
+  get coupons(): CouponItem[] { return this.config?.coupons ?? []; }
+  get claimedCount(): number { return this.coupons.filter((_, index) => !!this.claimed[index]).length; }
+  get selectedCoupon(): CouponItem | null { return this.selectedIndex === null ? null : this.coupons[this.selectedIndex] ?? null; }
+  get butterflySubtitle(): string {
+    const subtitle = this.config?.subtitle;
+    return !subtitle || subtitle.startsWith('Tap any golden voucher')
+      ? 'Tap a butterfly to reveal your love coupon.'
+      : subtitle;
+  }
+
+  openCoupon(index: number, event: MouseEvent): void {
+    if (!this.coupons[index] || this.selectedIndex !== null) return;
+    const { x, y } = this.resolveCoordinates(event);
+    this.revealX = x - window.innerWidth / 2;
+    this.revealY = y - window.innerHeight / 2;
+    this.selectedButterfly = event.currentTarget as HTMLButtonElement;
+    this.selectedIndex = index;
+    if (!this.claimed[index]) this.claim(index, event);
+  }
+
+  closeCoupon(): void {
+    this.selectedIndex = null;
+    const butterfly = this.selectedButterfly;
+    this.selectedButterfly = null;
+    if (butterfly) requestAnimationFrame(() => butterfly.focus());
+  }
 
   claim(index: number, event?: MouseEvent): void {
     event?.stopPropagation();

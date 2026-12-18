@@ -13,17 +13,31 @@ export class Step10GalleryComponent implements OnChanges, OnDestroy {
   @Input() config: any;
   @Input() meta: any;
   @Input() gallerySongUrl = '';
+  @Input() isMuted = false;
+  @Input() hasNextStep = false;
+  @Output() next = new EventEmitter<void>();
   @Output() galleryOpened = new EventEmitter<void>();
   @Output() galleryClosed = new EventEmitter<void>();
+  @Output() galleryPlaying = new EventEmitter<void>();
+  @Output() galleryMusicUnavailable = new EventEmitter<void>();
 
   @ViewChild('galleryAudio') galleryAudioRef!: ElementRef<HTMLAudioElement>;
 
   isModalOpen = false;
+  introductionOpen = false;
+  openingIntroduction = false;
+  backgroundImageFailed = false;
   currentIndex = 0;
   isSlideshowPaused = false;
   private slideshowTimer: ReturnType<typeof setTimeout> | null = null;
 
-  ngOnChanges(_changes: SimpleChanges): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['isMuted'] && this.galleryAudioRef?.nativeElement) {
+      this.galleryAudioRef.nativeElement.muted = this.isMuted;
+      if (!this.isMuted && this.isModalOpen && this.galleryAudioRef.nativeElement.paused) this.playGalleryMusic();
+    }
+    if (!changes['config']) return;
+    this.backgroundImageFailed = false;
     const rawPhotos = Array.isArray(this.config?.galleryPhotos) ? this.config.galleryPhotos : [];
     const photos = rawPhotos
       .filter((photo: any) => photo && typeof photo === 'object')
@@ -53,6 +67,22 @@ export class Step10GalleryComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopSlideshowTimer();
+    this.galleryAudioRef?.nativeElement.pause();
+  }
+
+  get backgroundImageUrl(): string {
+    const url = this.config?.backgroundImageUrl;
+    return !this.backgroundImageFailed && typeof url === 'string' ? url.trim() : '';
+  }
+
+  openIntroduction(): void {
+    if (!this.introductionOpen) this.openingIntroduction = true;
+  }
+
+  finishIntroduction(): void {
+    if (!this.openingIntroduction) return;
+    this.openingIntroduction = false;
+    this.introductionOpen = true;
   }
 
   private get photoCount(): number {
@@ -67,10 +97,12 @@ export class Step10GalleryComponent implements OnChanges, OnDestroy {
 
   fallbackGalleryMusic(event: Event): void {
     const audio = event.target as HTMLAudioElement;
+    if (this.isModalOpen) this.galleryMusicUnavailable.emit();
     if (audio.getAttribute('src') === '/song.mp3') return;
     this.gallerySongUrl = '/song.mp3';
     audio.src = this.gallerySongUrl;
     audio.load();
+    if (this.isModalOpen) this.playGalleryMusic();
   }
 
   openModal(): void {
@@ -82,8 +114,26 @@ export class Step10GalleryComponent implements OnChanges, OnDestroy {
     const audio = this.galleryAudioRef?.nativeElement;
     if (audio) {
       audio.currentTime = 0;
-      void audio.play().catch(() => {});
+      this.playGalleryMusic();
     }
+  }
+
+  onGalleryMusicPlaying(): void {
+    if (!this.isModalOpen) {
+      this.galleryAudioRef?.nativeElement.pause();
+      return;
+    }
+    this.galleryPlaying.emit();
+  }
+
+  private playGalleryMusic(): void {
+    const audio = this.galleryAudioRef?.nativeElement;
+    if (!audio || !this.isModalOpen) return;
+    audio.loop = true;
+    audio.muted = this.isMuted;
+    void audio.play().catch(() => {
+      if (this.isModalOpen) this.galleryMusicUnavailable.emit();
+    });
   }
 
   closeModal(): void {

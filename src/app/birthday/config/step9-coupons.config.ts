@@ -1,7 +1,7 @@
 export const STEP9_COUPONS_CONFIG = {
   badgeText: '✨ Bonus Birthday Surprise ✨',
   title: 'Your Personal Love Coupon Vault 🎟️',
-  subtitle: 'Tap any golden voucher to claim it anytime you want — zero expiration date!',
+  subtitle: 'Tap a butterfly to reveal your love coupon.',
   nextButtonText: 'Open Our Full Memory Album 📸',
   coupons: [
     {

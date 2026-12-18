@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { PlanConfig, SurpriseRtdbService, DEFAULT_PLANS } from '../services/birthday-project.service';
+import { PlanConfig, SurpriseRtdbService, DEFAULT_PLANS, STEP_REGISTRY } from '../services/birthday-project.service';
 
 type PlanId = 'premium' | 'pro-premium';
 
@@ -80,7 +80,7 @@ type PlanId = 'premium' | 'pro-premium';
           <article class="plan-card featured">
             <span class="popular-tag">THE FULL STORY</span><span class="plan-label">For every little detail</span><h3>{{ plan('pro-premium').name }}</h3><p class="plan-description">{{ plan('pro-premium').description }}</p>
             <div class="price"><span>₹</span>{{ plan('pro-premium').price }} <small>{{ plan('pro-premium').duration }}</small></div>
-            <div class="plan-rule"></div><ul><li>Access to up to {{ plan('pro-premium').maxSteps }} surprise steps</li><li>Full customization options</li><li>{{ plan('pro-premium').duration }} access</li></ul>
+            <div class="plan-rule"></div><ul><li>Access to all {{ plan('pro-premium').maxSteps }} surprise steps</li><li>Full customization options</li><li>{{ plan('pro-premium').duration }} access</li></ul>
             <button type="button" class="plan-button primary" (click)="choosePlan('pro-premium')">Choose {{ plan('pro-premium').name }} <span>→</span></button>
           </article>
         </div>
@@ -242,7 +242,7 @@ export class LandingComponent implements OnInit {
   enrollmentSent = false;
   plans: PlanConfig[] = DEFAULT_PLANS.map(plan => structuredClone(plan));
   customAnswers: Record<string, string> = {};
-  readonly stepsCount = 10;
+  readonly stepsCount = STEP_REGISTRY.length;
 
   constructor(private projectService: SurpriseRtdbService) {}
 

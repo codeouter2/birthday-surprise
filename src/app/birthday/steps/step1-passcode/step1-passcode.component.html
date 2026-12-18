@@ -1,4 +1,38 @@
 <div class="screen-overlay vault-screen">
+  <!-- Original invitation and curtain entrance -->
+  <div class="invitation-scene" [class.opening]="doorOpening" [class.gone]="doorGone"
+       role="button" tabindex="0" aria-label="Open the invitation"
+       (click)="openDoor()" (keydown.enter)="openDoor()" (keydown.space)="openDoor(); $event.preventDefault()">
+    <div class="g-glow"></div>
+    <div class="g-garden" aria-hidden="true"><img src="step4-garden-corner.png" alt=""><img src="step4-garden-corner.png" alt=""></div>
+    <div class="g-curtain l"></div><div class="g-curtain r"></div>
+    <div class="g-card l"></div><div class="g-card r"></div>
+    <div class="g-invitation-frame" aria-hidden="true"><span class="g-invitation-brand">quicks-surprise</span><span class="g-invitation-heading">A Special Invitation</span><span class="g-invitation-flourish">&#10022;</span></div><div class="g-ribbon"></div>
+    <div class="g-badge"><span class="g-badge-sparkle left" aria-hidden="true">&#10022;</span><span class="g-badge-sparkle right" aria-hidden="true">&#10022;</span><svg viewBox="0 0 160 210" aria-hidden="true"><defs><linearGradient id="invitation-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffef3"/><stop offset=".5" stop-color="#ffe29a"/><stop offset="1" stop-color="#ffca61"/></linearGradient><path id="g-lf" d="M0 0C5-7 15-7 21 0C15 7 5 7 0 0Z"/></defs>
+        <path d="M20 30Q20 12 40 12H120Q140 12 140 30Q152 40 140 52V158Q152 170 140 180Q140 198 120 198H40Q20 198 20 180Q8 170 20 158V52Q8 40 20 30Z" fill="url(#invitation-gold)" stroke="#c9974a" stroke-width="3"/>
+        <path d="M20 30Q20 12 40 12H120Q140 12 140 30Q152 40 140 52V158Q152 170 140 180Q140 198 120 198H40Q20 198 20 180Q8 170 20 158V52Q8 40 20 30Z" transform="translate(80 105) scale(.88) translate(-80 -105)" fill="none" stroke="#c9974a" stroke-width="1.2"/>
+        <g fill="#b98a3c" stroke="#b98a3c"><path d="M80 82V50" fill="none" stroke-width="1.4"/><use href="#g-lf" transform="translate(80 76) rotate(-50)"/><use href="#g-lf" transform="translate(80 76) rotate(230)"/><use href="#g-lf" transform="translate(80 64) rotate(-55)"/><use href="#g-lf" transform="translate(80 64) rotate(235)"/><use href="#g-lf" transform="translate(80 50) rotate(-90)"/></g>
+        <text x="80" y="112" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="14" letter-spacing="3" fill="#663014">TAP TO</text>
+        <text x="80" y="140" text-anchor="middle" font-family="'Dancing Script',cursive" font-weight="700" font-size="30" fill="#663014">Open</text>
+        <g fill="#b98a3c" stroke="#b98a3c"><path d="M60 170H100" stroke-width="1.2"/><use href="#g-lf" transform="translate(80 170) rotate(-30) scale(.8)"/><use href="#g-lf" transform="translate(80 170) rotate(210) scale(.8)"/></g></svg></div>
+  </div>
+  <!-- Mahal entrance, automatically revealing the vault -->
+  <div class="door-scene" *ngIf="doorGone && !doorEntered" aria-hidden="true"
+>
+    <div class="mahal">
+      <div class="mahal-brand"><span>Q</span> quicks-surprise</div>
+      <div class="mahal-crown"></div>
+      <div class="mahal-tower left" aria-hidden="true"></div><div class="mahal-tower right" aria-hidden="true"></div>
+      <div class="mahal-arch">
+        <div class="mahal-light"></div>
+        <div class="mahal-door left"></div>
+        <div class="mahal-door right"></div>
+      </div>
+      <div class="mahal-step"></div>
+      <div class="mahal-flowers left" aria-hidden="true"><img src="step4-garden-corner.png" alt=""></div>
+      <div class="mahal-flowers right" aria-hidden="true"><img src="step4-garden-corner.png" alt=""></div>
+    </div>
+  </div>
   <!-- ANIMATED BACKGROUND: FLOATING BOKEH, FALLING FLOWERS & TWINKLING SPARKLES -->
   <div class="vault-ambient-bg" aria-hidden="true">
     <!-- Soft glowing orbs -->
@@ -25,7 +59,7 @@
     <span class="twinkle-sparkle sp-6">✦</span>
   </div>
 
-  <div class="card-container passcode-card" [class.shake-error]="errorMessage">
+  <div class="card-container passcode-card" [class.shake-error]="errorMessage" [hidden]="!doorEntered">
     <div class="vault-badge">✨ PRIVATE SURPRISE VAULT ✨</div>
     <div class="lock-orb">
       <i class="fa-solid fa-lock"></i>

@@ -1,11 +1,13 @@
 import {
   Component,
   EventEmitter,
+  ElementRef,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
   SimpleChanges
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -45,6 +47,15 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
 
   balloons: RisingBalloonItem[] = [];
   poppedCount = 0;
+  activeLetter: RisingBalloonItem | null = null;
+  pendingLetter: RisingBalloonItem | null = null;
+  private revealTimer: ReturnType<typeof setTimeout> | null = null;
+  letterOriginX = 0;
+  letterOriginY = 0;
+
+  @ViewChild('letterClose') set letterClose(button: ElementRef<HTMLButtonElement> | undefined) {
+    button?.nativeElement.focus();
+  }
 
   private rafId: number | null = null;
   private lastTime = 0;
@@ -62,6 +73,7 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelPendingLetter();
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -73,6 +85,7 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private setupBalloons(): void {
+    this.cancelPendingLetter();
     const items = this.config?.balloons ?? [];
     const total = items.length || 1;
 
@@ -98,6 +111,7 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
     });
 
     this.poppedCount = 0;
+    this.activeLetter = null;
   }
 
   private startRisingLoop(): void {
@@ -111,12 +125,17 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
       this.lastTime = now;
       this.elapsed += dt;
 
+      if (this.elapsed < 1.1) {
+        this.rafId = requestAnimationFrame(frame);
+        return;
+      }
+
       const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
       const topLimit = vh + 110;
       const bottomReset = -250;
 
       for (const b of this.balloons) {
-        if (b.popped) continue;
+        if (b.popped || this.activeLetter || this.pendingLetter) continue;
 
         b.bottomPx += b.speedPxPerSec * dt;
         const wave = Math.sin(this.elapsed * b.swayFreq + b.swayPhase);
@@ -137,7 +156,7 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
 
   pop(index: number, event: MouseEvent): void {
     const target = this.balloons[index];
-    if (!target || target.popped) return;
+    if (!target || target.popped || this.activeLetter || this.pendingLetter) return;
 
     target.popped = true;
     this.poppedCount = this.balloons.filter((b) => b.popped).length;
@@ -148,12 +167,32 @@ export class Step3BalloonsComponent implements OnInit, OnChanges, OnDestroy {
     const x = event.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
     const y = event.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
 
+    this.letterOriginX = x - window.innerWidth / 2;
+    this.letterOriginY = y - window.innerHeight / 2;
+    this.pendingLetter = target;
+
     this.burst.emit({
       x,
       y,
       colors: [target.color, target.knotColor, '#ffd166', '#ffffff'],
-      count: 24
+      count: 30
     });
+
+    this.revealTimer = setTimeout(() => {
+      this.activeLetter = this.pendingLetter;
+      this.pendingLetter = null;
+      this.revealTimer = null;
+    }, 1000);
+  }
+
+  private cancelPendingLetter(): void {
+    if (this.revealTimer !== null) clearTimeout(this.revealTimer);
+    this.revealTimer = null;
+    this.pendingLetter = null;
+  }
+
+  closeLetter(): void {
+    this.activeLetter = null;
   }
 
   private playPopSound(): void {

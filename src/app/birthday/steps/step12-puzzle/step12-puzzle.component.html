@@ -1,0 +1,75 @@
+<div class="screen-overlay puzzle-picture-screen">
+  <div class="puzzle-ambient" aria-hidden="true">
+    <span class="puzzle-sparkle puzzle-sparkle-one">&#10022;</span>
+    <span class="puzzle-sparkle puzzle-sparkle-two">&#10022;</span>
+    <span class="puzzle-sparkle puzzle-sparkle-three">&#10022;</span>
+  </div>
+
+  <section class="puzzle-experience" [style.--photo-ratio]="photoRatio">
+    <h2 class="puzzle-heading">{{ config?.title }}</h2>
+    <p class="puzzle-subtitle">{{ config?.subtitle }}</p>
+
+    <img *ngIf="imageUrl && !imageFailed" class="puzzle-photo-loader" [src]="imageUrl" alt=""
+         aria-hidden="true" (load)="onPhotoLoaded($event)" (error)="onPhotoError()" />
+
+    <p class="puzzle-status" *ngIf="imageUrl && !imageFailed && !imageReady">Loading your puzzle...</p>
+
+    <ng-container *ngIf="imageReady">
+      <div class="puzzle-score" aria-live="polite">{{ placedCount }} of {{ slots.length }} pieces placed</div>
+
+      <div class="puzzle-playfield" [class.puzzle-complete]="completed">
+        <div class="puzzle-board" aria-label="Picture puzzle board">
+          <button *ngFor="let slot of slots" type="button" class="puzzle-board-slot"
+                  [attr.data-puzzle-slot]="slot" [class.slot-filled]="placed[slot]"
+                  [class.slot-available]="selectedPiece !== null && !placed[slot]"
+                  [disabled]="placed[slot] || completed"
+                  [style.background-image]="placed[slot] ? pictureBackground : null"
+                  [style.background-position]="piecePosition(slot)"
+                  [attr.aria-label]="placed[slot] ? 'Placed piece' : 'Place selected piece in space ' + (slot + 1)"
+                  (click)="selectSlot(slot)">
+            <span *ngIf="!placed[slot]" aria-hidden="true">&#10023;</span>
+          </button>
+          <img *ngIf="completed" class="puzzle-completed-photo" [src]="imageUrl" alt="Your completed picture puzzle" />
+        </div>
+
+        <div class="puzzle-tray" *ngIf="!completed" aria-label="Shuffled picture pieces">
+          <div class="puzzle-tray-slot" *ngFor="let piece of pieces; let i = index" [class.piece-placed]="placed[piece]">
+            <button *ngIf="!placed[piece]" type="button" class="puzzle-piece"
+                    [style.background-image]="pictureBackground"
+                    [style.background-position]="piecePosition(piece)"
+                    [style.--piece-tilt]="i % 2 === 0 ? '-4deg' : '4deg'"
+                    [class.piece-selected]="selectedPiece === piece"
+                    [class.piece-dragging]="draggingPiece === piece"
+                    [attr.aria-label]="'Select puzzle piece ' + (i + 1)"
+                    (click)="selectPiece(piece)" (pointerdown)="startDrag(piece, $event)"
+                    (pointermove)="moveDrag($event)" (pointerup)="finishDrag($event)"
+                    (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)">
+            </button>
+            <span class="puzzle-tray-check" *ngIf="placed[piece]" aria-hidden="true">&#10003;</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="puzzle-feedback" *ngIf="!completed" aria-live="polite">{{ feedback || 'Pick a piece to get started.' }}</div>
+
+      <div class="puzzle-completion" *ngIf="completed" aria-live="polite">
+        <span aria-hidden="true">&#10022; &#9829; &#10022;</span>
+        <p>{{ config?.completionMessage }}</p>
+      </div>
+    </ng-container>
+
+    <p class="puzzle-status" *ngIf="!imageUrl || imageFailed">
+      {{ imageFailed ? 'This picture could not be loaded.' : 'Your puzzle photo has not been added yet.' }}
+    </p>
+
+    <button *ngIf="completed || !imageUrl || imageFailed" type="button" class="btn-common puzzle-next-btn" (click)="next.emit()">
+      {{ config?.nextButtonText || 'Finish Surprise' }}
+    </button>
+  </section>
+
+  <div *ngIf="draggingPiece !== null" class="puzzle-drag-ghost"
+       [style.left.px]="dragX" [style.top.px]="dragY"
+       [style.width.px]="dragWidth" [style.height.px]="dragHeight"
+       [style.background-image]="pictureBackground" [style.background-position]="piecePosition(draggingPiece)"
+       aria-hidden="true"></div>
+</div>

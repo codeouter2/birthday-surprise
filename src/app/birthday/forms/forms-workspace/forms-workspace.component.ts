@@ -45,6 +45,9 @@ const STEP7_FIELDS: Record<string, { label: string; placeholder?: string }> = {
 
 const STEP8_FIELDS: Record<string, { label: string; placeholder?: string }> = {
   heading: { label: 'Proposal heading', placeholder: 'A Question From My Heart' },
+  boyName: { label: 'Boy name', placeholder: 'Name shown above the boy' },
+  girlName: { label: 'Girl name', placeholder: 'Name shown above the girl' },
+  voiceNoteUrl: { label: 'Personal voice note (optional)' },
   tapPrompt: { label: 'Gift prompt', placeholder: 'Invite them to open the gift' },
   tapHint: { label: 'Gift button hint', placeholder: 'e.g. Tap to open' },
   listenButtonText: { label: 'Audio button text', placeholder: 'Text for the listen button' },
@@ -68,6 +71,7 @@ const STEP9_FIELDS: Record<string, { label: string; placeholder?: string }> = {
 
 const STEP10_FIELDS: Record<string, { label: string; placeholder?: string }> = {
   senderName: { label: 'From whom', placeholder: 'e.g. Ajay' },
+  backgroundImageUrl: { label: 'Gallery background photo (optional)' },
   memoriesTitle: { label: 'Memories title', placeholder: 'e.g. Nagpur ✈️ Mumbai Memories' },
   badgeText: { label: 'Gallery badge', placeholder: 'Short label above the gallery' },
   galleryButtonText: { label: 'Open gallery button', placeholder: 'Text for opening the gallery' },
@@ -81,6 +85,20 @@ const STEP10_FIELDS: Record<string, { label: string; placeholder?: string }> = {
   gallerySongUrl: { label: 'Gallery music' }
 };
 
+const STEP11_FIELDS: Record<string, { label: string; placeholder?: string }> = {
+  title: { label: 'Scratch picture heading', placeholder: 'One Last Surprise' },
+  subtitle: { label: 'Scratch instructions', placeholder: 'Scratch the golden surface' },
+  imageUrl: { label: 'Secret picture' },
+  revealMessage: { label: 'Message after reveal', placeholder: 'A personal message for your picture' },
+  nextButtonText: { label: 'Finish button', placeholder: 'Finish Surprise' }
+};
+const STEP12_FIELDS: Record<string, { label: string; placeholder?: string }> = {
+  title: { label: 'Picture puzzle heading', placeholder: 'Put Our Memory Together' },
+  subtitle: { label: 'Puzzle instructions', placeholder: 'Drag pieces to their matching spaces' },
+  imageUrl: { label: 'Puzzle picture' },
+  completionMessage: { label: 'Message after completion', placeholder: 'A special message for the finished picture' },
+  nextButtonText: { label: 'Finish button', placeholder: 'Finish Surprise' }
+};
 const STEP1_FIELDS: Record<string, { label: string; placeholder?: string }> = {
   backgroundMusicUrl: { label: 'Background music' },
   title: { label: 'Vault title', placeholder: 'Enter a title for the vault' },
@@ -221,7 +239,7 @@ const FIELD_LABELS: Record<string, string> = {
           </div>
 
           <p class="field-help">
-            {{ isGalleryStep ? 'Add 3–15 photos and optional music for the final memory gallery.' : (isBalloonsStep ? 'Personalize the balloon messages and colors, then save Step 3.' : (isBouquetStep ? 'Add a bouquet photo and personalize its message.' : (isCakeStep ? 'Personalize the cake celebration and save Step 5.' : (isMomentsStep ? 'Build a scrollable gallery of your favorite moments.' : 'Edit the greeting and save your changes.')))) }}
+            {{ isPuzzleStep ? 'Upload one photo for the nine-piece picture puzzle and write a completion message.' : isScratchStep ? 'Upload a secret photo and personalize the message revealed after scratching.' : isGalleryStep ? 'Add 3–15 photos and optional music for the final memory gallery.' : (isBalloonsStep ? 'Personalize the balloon messages and colors, then save Step 3.' : (isBouquetStep ? 'Add a bouquet photo and personalize its message.' : (isCakeStep ? 'Personalize the cake celebration and save Step 5.' : (isMomentsStep ? 'Choose up to 15 favorite photos for your memory tree.' : 'Edit the greeting and save your changes.')))) }}
           </p>
 
           <div class="field" *ngFor="let key of fieldKeys" [class.compact-field]="(isPasscodeStep && isCompactPasscodeField(key)) || (isGreetingStep && isCompactGreetingField(key)) || (isBouquetStep && isCompactBouquetField(key)) || (isCakeStep && isCompactCakeField(key)) || (isMomentsStep && isCompactMomentsField(key)) || (isLetterStep && isCompactLetterField(key)) || (isProposalStep && isCompactProposalField(key)) || (isCouponStep && isCompactCouponField(key)) || (isGalleryStep && isCompactGalleryField(key))">
@@ -256,6 +274,8 @@ const FIELD_LABELS: Record<string, string> = {
                 <i class="fa-solid fa-image" aria-hidden="true"></i>
                 <span>View current bouquet image</span>
               </button>
+              <img class="media-preview gallery-background-preview" *ngIf="(isScratchStep || isPuzzleStep) && key === 'imageUrl' && formState[key]" [src]="formState[key]" [alt]="isPuzzleStep ? 'Current puzzle picture' : 'Current scratch picture'" />
+              <img class="media-preview gallery-background-preview" *ngIf="key === 'backgroundImageUrl' && formState[key]" [src]="formState[key]" alt="Current gallery background photo" />
               <video class="media-preview" *ngIf="key === 'videoUrl' && formState[key]" [src]="formState[key]" controls></video>
               <audio class="media-preview" *ngIf="isAudioUploadField(key) && formState[key]" [src]="formState[key]" controls preload="metadata" (error)="handleMusicPreviewError($event, key)"></audio>
               <label class="upload-button" [for]="'project-media-' + key">
@@ -303,13 +323,13 @@ const FIELD_LABELS: Record<string, string> = {
                   <i class="fa-solid fa-images" aria-hidden="true"></i>
                   Manage photos <span>{{ momentPhotos.length }}</span>
                 </button>
-                <label class="moments-upload-button" [attr.for]="photoUploadInputId" [class.upload-disabled]="momentActionBusy || (isGalleryStep && momentPhotos.length >= 15)">
+                <label class="moments-upload-button" [attr.for]="photoUploadInputId" [class.upload-disabled]="momentActionBusy || momentPhotos.length >= 15">
                   <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Add photos
                 </label>
                 <input [id]="photoUploadInputId" class="file-input" type="file" accept="image/png,image/jpeg" multiple
-                  [disabled]="momentActionBusy || (isGalleryStep && momentPhotos.length >= 15)" (change)="uploadMomentPhotos($event)" />
+                  [disabled]="momentActionBusy || momentPhotos.length >= 15" (change)="uploadMomentPhotos($event)" />
               </div>
-              <p class="upload-hint">{{ isGalleryStep ? 'Upload 3–15 PNG or JPG photos. Up to 50 MB each.' : 'Add multiple PNG or JPG photos. Up to 50 MB each.' }}</p>
+              <p class="upload-hint">{{ isGalleryStep ? 'Upload 3–15 PNG or JPG photos. Up to 50 MB each.' : 'Add up to 15 PNG or JPG photos. Up to 50 MB each.' }}</p>
             </div>
             <div class="object-list-editor" *ngIf="isArrayValue(formState[key]) && !isBalloonsStep && !(isMomentsStep && key === 'photos') && !(isGalleryStep && key === 'galleryPhotos') && objectArray(key).length">
               <div class="object-item-card" *ngFor="let item of objectArray(key); let itemIndex = index">
@@ -401,7 +421,7 @@ const FIELD_LABELS: Record<string, string> = {
           <section class="moments-modal" role="dialog" aria-modal="true" [attr.aria-label]="isGalleryStep ? 'Manage gallery photos' : 'Manage moment photos'"
             (click)="$event.stopPropagation()">
             <header class="moments-modal-header">
-              <div><span>STEP {{ isGalleryStep ? '10' : '6' }} · PHOTO GALLERY</span><h3>{{ isGalleryStep ? 'Manage gallery photos' : 'Manage your moments' }}</h3><p>{{ momentPhotos.length }} photos saved{{ isGalleryStep ? ' · 3–15 required' : '' }}</p></div>
+              <div><span>STEP {{ isGalleryStep ? '10' : '6' }} · PHOTO GALLERY</span><h3>{{ isGalleryStep ? 'Manage gallery photos' : 'Manage your moments' }}</h3><p>{{ momentPhotos.length }} photos saved{{ isGalleryStep ? ' · 3–15 required' : ' · maximum 15' }}</p></div>
               <button type="button" class="moments-close-button" (click)="closeMomentsManager()" aria-label="Close photo manager">×</button>
             </header>
             <div class="moments-photo-list" *ngIf="momentPhotos.length; else noMomentPhotos">
@@ -425,7 +445,7 @@ const FIELD_LABELS: Record<string, string> = {
             </div>
             <ng-template #noMomentPhotos><p class="moments-empty">{{ isGalleryStep ? 'Add at least 3 PNG or JPG photos to build the final gallery.' : 'No photos yet. Add PNG or JPG images to build this gallery.' }}</p></ng-template>
             <div class="moments-modal-footer">
-              <button type="button" class="moments-upload-button" (click)="triggerMomentUpload()" [disabled]="momentActionBusy || (isGalleryStep && momentPhotos.length >= 15)">{{ isGalleryStep && momentPhotos.length >= 15 ? 'Photo limit reached' : 'Add more photos' }}</button>
+              <button type="button" class="moments-upload-button" (click)="triggerMomentUpload()" [disabled]="momentActionBusy || momentPhotos.length >= 15">{{ momentPhotos.length >= 15 ? 'Photo limit reached' : 'Add more photos' }}</button>
             </div>
           </section>
         </div>
@@ -1059,6 +1079,7 @@ const FIELD_LABELS: Record<string, string> = {
       object-fit: contain;
     }
     audio.media-preview { width: min(100%, 420px); max-height: none; }
+    .gallery-background-preview { display: block; width: min(100%, 420px); max-height: 180px; object-fit: cover; border-radius: 12px; }
     .image-preview-overlay {
       position: fixed;
       z-index: 1000;
@@ -1182,7 +1203,7 @@ const FIELD_LABELS: Record<string, string> = {
     .scene-spark { position:absolute; z-index:2; color:#ef9b20; font-size:.9rem; font-style:normal; animation:party-sparkle 2.7s ease-in-out infinite; }.spark-left { top:6px; left:7px; }.spark-right { right:5px; bottom:7px; color:#d249a5; animation-delay:-1.2s; }.scene-heart { position:absolute; top:4px; right:4px; color:#e94991; font-size:.8rem; animation:scene-heartbeat 2s ease-in-out infinite; }
     .scene-copy { z-index:1; display:grid; gap:4px; min-width:0; }.scene-kicker { color:#9d5d87; font-size:.59rem; font-weight:850; letter-spacing:.12em; }.scene-copy strong { overflow:hidden; color:#4b2454; font:600 1rem Georgia,serif; text-overflow:ellipsis; white-space:nowrap; }.scene-copy small { color:#806d83; font-size:.72rem; line-height:1.4; }
     .scene-number { z-index:1; align-self:start; padding:6px 9px; border:1px solid #edd4e6; border-radius:99px; background:#ffffffa8; color:#985b85; font-size:.6rem; font-weight:850; letter-spacing:.07em; white-space:nowrap; }
-    .scene-step2,.scene-step4,.scene-step7 { background:linear-gradient(105deg,#fff4fa,#f2e5ff 60%,#fff6fc); }.scene-step3,.scene-step5,.scene-step9 { background:linear-gradient(105deg,#fff5ee,#fff0f6 55%,#f0e9ff); }.scene-step6,.scene-step8,.scene-step10 { background:linear-gradient(105deg,#f2f9ff,#f4eaff 55%,#fff5fa); }
+    .scene-step2,.scene-step4,.scene-step7 { background:linear-gradient(105deg,#fff4fa,#f2e5ff 60%,#fff6fc); }.scene-step3,.scene-step5,.scene-step9 { background:linear-gradient(105deg,#fff5ee,#fff0f6 55%,#f0e9ff); }.scene-step6,.scene-step8,.scene-step10,.scene-step11,.scene-step12 { background:linear-gradient(105deg,#f2f9ff,#f4eaff 55%,#fff5fa); }
     @keyframes scene-icon-float { 0%,100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-4px) rotate(3deg); } }
     @keyframes scene-heartbeat { 0%,100% { transform:scale(.9); opacity:.75; } 50% { transform:scale(1.18); opacity:1; } }
     .step-controls { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
@@ -1328,7 +1349,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   jsonFields: Record<string, string> = {};
   private stepDefaults: Record<string, unknown> = {};
   get fieldLabels(): Record<string, { label: string; placeholder?: string }> {
-    return this.isPasscodeStep ? STEP1_FIELDS : this.isGreetingStep ? STEP2_FIELDS : this.isBalloonsStep ? STEP3_FIELDS : this.isLetterStep ? STEP7_FIELDS : this.isProposalStep ? STEP8_FIELDS : this.isCouponStep ? STEP9_FIELDS : this.isGalleryStep ? STEP10_FIELDS : {};
+    return this.isPasscodeStep ? STEP1_FIELDS : this.isGreetingStep ? STEP2_FIELDS : this.isBalloonsStep ? STEP3_FIELDS : this.isLetterStep ? STEP7_FIELDS : this.isProposalStep ? STEP8_FIELDS : this.isCouponStep ? STEP9_FIELDS : this.isGalleryStep ? STEP10_FIELDS : this.isScratchStep ? STEP11_FIELDS : this.isPuzzleStep ? STEP12_FIELDS : {};
   }
 
   getFieldLabel(key: string): string {
@@ -1452,6 +1473,9 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
     return this.currentStep.id === 'step9';
   }
 
+  get isScratchStep(): boolean { return this.currentStep.id === 'step11'; }
+  get isPuzzleStep(): boolean { return this.currentStep.id === 'step12'; }
+
   get isGalleryStep(): boolean {
     return this.currentStep.id === 'step10';
   }
@@ -1477,20 +1501,25 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   momentActionBusy = false;
 
   isUploadField(key: string): boolean {
-    return (key === 'imageUrl' || key === 'videoUrl' || this.isAudioUploadField(key)) && this.fieldType(key) === 'string';
+    return (key === 'imageUrl' || key === 'backgroundImageUrl' || key === 'videoUrl' || this.isAudioUploadField(key)) && this.fieldType(key) === 'string';
   }
 
   isAudioUploadField(key: string): boolean {
-    return ['songUrl', 'gallerySongUrl', 'backgroundMusicUrl'].includes(key);
+    return ['songUrl', 'gallerySongUrl', 'backgroundMusicUrl', 'voiceNoteUrl'].includes(key);
   }
 
   uploadAccept(key: string): string {
-    if (key === 'imageUrl') return 'image/png,image/jpeg';
+    if (key === 'imageUrl' || key === 'backgroundImageUrl') return 'image/png,image/jpeg';
     if (key === 'videoUrl') return 'video/mp4';
+    if (key === 'voiceNoteUrl') return '.mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a';
     return 'audio/mpeg,audio/mp4';
   }
 
   uploadButtonText(key: string): string {
+    if (key === 'voiceNoteUrl') return 'Upload voice note';
+    if (key === 'imageUrl' && this.isPuzzleStep) return 'Upload puzzle picture';
+    if (key === 'imageUrl' && this.isScratchStep) return 'Upload scratch picture';
+    if (key === 'backgroundImageUrl') return 'Upload background photo';
     if (key === 'imageUrl') return 'Upload image';
     if (key === 'videoUrl') return 'Upload MP4 video';
     if (key === 'gallerySongUrl') return 'Upload gallery music';
@@ -1500,6 +1529,10 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   uploadHint(key: string): string {
+    if (key === 'voiceNoteUrl') return 'Optional MP3 or M4A recording, up to 50 MB. She can play it after accepting your proposal.';
+    if (key === 'imageUrl' && this.isPuzzleStep) return 'Upload a PNG or JPG photo, up to 50 MB. The image becomes a shuffled nine-piece puzzle.';
+    if (key === 'imageUrl' && this.isScratchStep) return 'Upload a PNG or JPG photo, up to 50 MB. It will be hidden until the recipient scratches it.';
+    if (key === 'backgroundImageUrl') return 'Optional PNG or JPG background photo, up to 50 MB.';
     if (key === 'imageUrl') return 'PNG or JPG image · Up to 50 MB';
     if (key === 'videoUrl') return 'MP4 video · Up to 50 MB';
     if (key === 'gallerySongUrl') return 'MP3 or MP4 audio · Up to 50 MB';
@@ -1507,6 +1540,10 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   handleMusicPreviewError(event: Event, key: string): void {
+    if (key === 'voiceNoteUrl') {
+      this.mediaUploadError = 'The voice note could not be previewed. You can upload another recording.';
+      return;
+    }
     if (key !== 'gallerySongUrl' && key !== 'backgroundMusicUrl' && !(key === 'songUrl' && this.isCakeStep)) return;
     const audio = event.target as HTMLAudioElement;
     const fallbackUrl = this.stepDefaults[key];
@@ -1650,9 +1687,9 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
 
     const originalPhotos = [...this.momentPhotos];
     const startsFromDefaults = !this.isGalleryStep && this.isDefaultMomentGallery(originalPhotos);
-    const currentCount = originalPhotos.length;
-    if (this.isGalleryStep && currentCount + files.length > 15) {
-      this.mediaUploadError = `The final gallery can contain up to 15 photos. You can add ${Math.max(0, 15 - currentCount)} more.`;
+    const currentCount = startsFromDefaults ? 0 : originalPhotos.length;
+    if (currentCount + files.length > 15) {
+      this.mediaUploadError = `The gallery can contain up to 15 photos. You can add ${Math.max(0, 15 - currentCount)} more.`;
       input.value = '';
       return;
     }
@@ -1821,17 +1858,22 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
     if (!file || this.mediaUploading || this.saving) return;
     this.dismissFormAlert();
     const isAudio = this.isAudioUploadField(key);
-    const expectedTypes = key === 'imageUrl'
+    let contentType = file.type;
+    if (key === 'voiceNoteUrl') {
+      if (contentType === 'audio/x-m4a' || (!contentType && /\.m4a$/i.test(file.name))) contentType = 'audio/mp4';
+      if (!contentType && /\.mp3$/i.test(file.name)) contentType = 'audio/mpeg';
+    }
+    const expectedTypes = key === 'imageUrl' || key === 'backgroundImageUrl'
       ? ['image/png', 'image/jpeg']
       : key === 'videoUrl'
         ? ['video/mp4']
         : isAudio
           ? ['audio/mpeg', 'audio/mp4']
           : SUPABASE_ALLOWED_FILE_TYPES as readonly string[];
-    if (!expectedTypes.includes(file.type)) {
+    if (!expectedTypes.includes(contentType)) {
       this.mediaUploadError = isAudio
-        ? 'Choose an MP3 or MP4 audio file.'
-        : key === 'imageUrl'
+        ? (key === 'voiceNoteUrl' ? 'Choose an MP3 or M4A voice recording.' : 'Choose an MP3 or MP4 audio file.')
+        : key === 'imageUrl' || key === 'backgroundImageUrl'
           ? 'Choose a PNG or JPG image.'
           : key === 'videoUrl'
             ? 'Choose an MP4 video.'
@@ -1858,7 +1900,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
         .from(SUPABASE_STORAGE_BUCKET)
         .upload(objectPath, file, {
           cacheControl: '3600',
-          contentType: file.type,
+          contentType,
           upsert: false
         });
       if (error) throw error;
@@ -1882,7 +1924,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
         };
       }
       const oldObjectsRemoved = await this.removeOlderStorageObjects(objectFolder, objectName);
-      this.mediaUploadSuccess = key === 'imageUrl'
+      this.mediaUploadSuccess = key === 'imageUrl' && stepId === 'step4'
         ? oldObjectsRemoved
           ? 'Bouquet image uploaded successfully.'
           : 'Image uploaded successfully and saved, but older copies could not be removed. Check the bucket SELECT and DELETE policies.'
@@ -1923,6 +1965,8 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
     if (this.isGalleryStep) {
       return Object.keys(STEP10_FIELDS).filter(key => Object.hasOwn(this.formState, key));
     }
+    if (this.isScratchStep) return Object.keys(STEP11_FIELDS).filter(key => Object.hasOwn(this.formState, key));
+    if (this.isPuzzleStep) return Object.keys(STEP12_FIELDS).filter(key => Object.hasOwn(this.formState, key));
     return Object.keys(this.formState).filter(key => key !== 'enabled' && key !== 'updatedAt' && key !== 'imageAlt');
   }
 
@@ -1998,7 +2042,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
       this.steps = STEP_REGISTRY;
       this.selectedStepIds = this.project?.selectedStepIds?.length
         ? [...this.project.selectedStepIds]
-        : STEP_REGISTRY.filter(step => this.project?.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
+        : STEP_REGISTRY.filter(step => (!['step11', 'step12'].includes(step.id) || !!this.project?.steps?.[step.id]) && this.project?.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
       if (!this.selectedStepIds.includes('step1')) this.selectedStepIds.unshift('step1');
       this.stepLimit = this.project ? await this.rtdbService.getProjectStepLimit(this.project) : STEP_REGISTRY.length;
       this.stepAddOnGroups = await this.rtdbService.getStepAddOnGroups(this.uniqueId);
@@ -2063,7 +2107,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   isCompactProposalField(key: string): boolean {
-    return ['heading', 'tapPrompt', 'tapHint', 'listenButtonText', 'proposalTitle', 'acceptedTitle', 'acceptButtonText', 'nextButtonText'].includes(key);
+    return ['heading', 'boyName', 'girlName', 'tapPrompt', 'tapHint', 'listenButtonText', 'proposalTitle', 'acceptedTitle', 'acceptButtonText', 'nextButtonText'].includes(key);
   }
 
   isCompactCouponField(key: string): boolean {

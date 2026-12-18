@@ -1,5 +1,5 @@
 import { BIRTHDAY_CONFIG } from '../config';
-export const STEP_CONFIG_KEYS = ['step1Passcode', 'step2Greeting', 'step3Balloons', 'step4Bouquet', 'step5Cake', 'step6Moments', 'step7Letter', 'step8Proposal', 'step9Coupons', 'step10Gallery'] as const;
+export const STEP_CONFIG_KEYS = ['step1Passcode', 'step2Greeting', 'step3Balloons', 'step4Bouquet', 'step5Cake', 'step6Moments', 'step7Letter', 'step8Proposal', 'step9Coupons', 'step10Gallery', 'step11Scratch', 'step12Puzzle'] as const;
 import { Injectable } from '@angular/core';
 import { ref, set, get, update, push, onValue, remove } from 'firebase/database';
 import { rtdb } from '../core/firebase.client';
@@ -21,7 +21,9 @@ export const STEP_REGISTRY: StepDefinition[] = [
   { id: 'step7', label: 'Step 7', title: 'Love Letter', icon: '💌' },
   { id: 'step8', label: 'Step 8', title: 'Proposal', icon: '💍' },
   { id: 'step9', label: 'Step 9', title: 'Coupons', icon: '🎟️' },
-  { id: 'step10', label: 'Step 10', title: 'Gallery', icon: '🖼️' }
+  { id: 'step10', label: 'Step 10', title: 'Gallery', icon: '🖼️' },
+  { id: 'step11', label: 'Step 11', title: 'Scratch Picture', icon: '🎁' },
+  { id: 'step12', label: 'Step 12', title: 'Picture Puzzle', icon: '🧩' }
 ];
 
 export interface Step1Payload {
@@ -150,6 +152,10 @@ export class SurpriseRtdbService {
       data['displaySecondLine'] = '';
     }
     if (stepId === 'step5') data['celebrationTitle'] = `Happy Birthday, ${name}! 🎉`;
+    if (stepId === 'step8') {
+      data['boyName'] = '';
+      data['girlName'] = name;
+    }
     if (stepId === 'step10') {
       data['badgeText'] = `🎂 Happy ${age}th Birthday ${name} 🎂`;
       data['senderName'] = '';
@@ -224,6 +230,7 @@ export class SurpriseRtdbService {
     const enrollment = (await this.getEnrollments()).find(item => item.id === project.enrollmentId ||
       (!!project.ownerEmail && item.email.trim().toLowerCase() === project.ownerEmail.trim().toLowerCase()));
     const planId = project.planId || enrollment?.plan;
+    if (planId === 'pro-premium') return STEP_REGISTRY.length;
     const plan = (await this.getPlans()).find(item => item.id === planId);
     if (!plan) return Math.max(1, Math.min(STEP_REGISTRY.length, project.selectedStepIds?.length || STEP_REGISTRY.length));
     const paidAddOns = Object.values(enrollment?.stepAddOns || {}).filter(addOn => addOn.status === 'paid').length;
@@ -308,7 +315,7 @@ export class SurpriseRtdbService {
     if (!project) return;
     const selected = project.selectedStepIds?.length
       ? [...project.selectedStepIds]
-      : STEP_REGISTRY.filter(step => project.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
+      : STEP_REGISTRY.filter(step => (!['step11', 'step12'].includes(step.id) || !!project.steps?.[step.id]) && project.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
     const next = [...selected, ...group.stepIds.filter(id => !selected.includes(id))];
     if (next.length > selected.length) await this.saveProjectSteps(project.uniqueId, next);
   }
@@ -333,7 +340,7 @@ export class SurpriseRtdbService {
     if (project) {
       const selected = project.selectedStepIds?.length
         ? project.selectedStepIds
-        : STEP_REGISTRY.filter(step => project.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
+        : STEP_REGISTRY.filter(step => (!['step11', 'step12'].includes(step.id) || !!project.steps?.[step.id]) && project.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
       const next = selected.filter(stepId => !group.stepIds.includes(stepId));
       if (!next.includes('step1')) next.unshift('step1');
       if (next.length !== selected.length) await this.saveProjectSteps(project.uniqueId, next);
@@ -351,7 +358,7 @@ export class SurpriseRtdbService {
     if (project) {
       const selected = project.selectedStepIds?.length
         ? project.selectedStepIds
-        : STEP_REGISTRY.filter(step => project.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
+        : STEP_REGISTRY.filter(step => (!['step11', 'step12'].includes(step.id) || !!project.steps?.[step.id]) && project.steps?.[step.id]?.['enabled'] !== false).map(step => step.id);
       await this.saveProjectSteps(project.uniqueId, selected.includes('step1') ? selected : ['step1', ...selected]);
     }
   }
@@ -433,11 +440,17 @@ export class SurpriseRtdbService {
       return DEFAULT_PLANS.map(plan => structuredClone(plan));
     }
     const stored = snap.val() as Record<string, PlanConfig>;
-    return DEFAULT_PLANS.map(fallback => ({ ...fallback, ...(stored[fallback.id] || {}), id: fallback.id, fields: stored[fallback.id]?.fields || fallback.fields }));
+    return DEFAULT_PLANS.map(fallback => ({
+      ...fallback,
+      ...(stored[fallback.id] || {}),
+      id: fallback.id,
+      fields: stored[fallback.id]?.fields || fallback.fields,
+      ...(fallback.id === 'pro-premium' ? { maxSteps: STEP_REGISTRY.length } : {})
+    }));
   }
 
   async savePlans(plans: PlanConfig[]): Promise<void> {
-    const data = Object.fromEntries(plans.map(plan => [plan.id, plan]));
+    const data = Object.fromEntries(plans.map(plan => [plan.id, plan.id === 'pro-premium' ? { ...plan, maxSteps: STEP_REGISTRY.length } : plan]));
     await set(ref(rtdb, 'plans'), data);
   }
 

@@ -578,3 +578,80 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Celebratory entrance immediately after the vault unlocks. */
+.greeting-reveal {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  overflow: hidden;
+  animation: greeting-reveal-fade 2.2s ease-out both;
+}
+.greeting-reveal span {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, #fff8dd, #edb875 40%, #893b70 85%, #28152e);
+  animation: greeting-reveal-expand 2.2s cubic-bezier(.2,.7,.2,1) both;
+}
+.greeting-reveal span + span {
+  background: radial-gradient(circle at 50% 50%, #fff7d9cc, transparent 55%);
+  animation: greeting-light-bloom 1.8s ease-out both;
+}
+.greeting-screen .step2-card {
+  animation: greeting-card-reveal 1.25s cubic-bezier(.2,.9,.3,1) .65s both,
+             greeting-card-float 6s ease-in-out 1.9s infinite;
+}
+.step2-card > .birthday-ribbon,
+.step2-card > .birthday-header,
+.step2-card > .question-text,
+.step2-card > .btn-group {
+  animation: greeting-content-reveal .85s cubic-bezier(.2,.8,.3,1) both;
+}
+.step2-card > .birthday-ribbon { animation-delay: 1.15s; }
+.step2-card > .birthday-header { animation-delay: 1.35s; }
+.step2-card > .illustration-wrapper {
+  animation: greeting-content-reveal .9s cubic-bezier(.2,.8,.3,1) 1.55s both,
+             teddy-scene-float 4.1s ease-in-out 2.45s infinite;
+}
+.step2-card > .question-text { animation-delay: 1.75s; }
+.step2-card > .btn-group { animation-delay: 1.95s; }
+@keyframes greeting-reveal-fade {
+  0%, 28% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes greeting-reveal-expand {
+  from { transform: scale(1); }
+  to { transform: scale(2.3); }
+}
+@keyframes greeting-light-bloom {
+  from { opacity: .9; transform: scale(.4); }
+  to { opacity: 0; transform: scale(2); }
+}
+@keyframes greeting-card-reveal {
+  from { opacity: 0; transform: translateY(35px) scale(.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes greeting-content-reveal {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greeting-reveal, .greeting-reveal span,
+  .greeting-screen .step2-card, .step2-card > * {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+/* The celebration illustration drops into the greeting card. */
+.step2-card > .illustration-wrapper {
+  animation: greeting-teddy-arrive 1.25s cubic-bezier(.2,.75,.25,1) 1.8s both,
+             teddy-scene-float 4.1s ease-in-out 3.05s infinite;
+}
+@keyframes greeting-teddy-arrive {
+  0% { opacity: 0; translate: 0 -80px; scale: .88; }
+  16% { opacity: 1; }
+  72% { opacity: 1; translate: 0 5px; scale: 1.025; }
+  88% { translate: 0 -3px; scale: .99; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step2-card > .illustration-wrapper { animation: none !important; }
+}

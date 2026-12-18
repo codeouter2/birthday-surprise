@@ -9,6 +9,8 @@ import { STEP7_LETTER_CONFIG } from './step7-letter.config';
 import { STEP8_PROPOSAL_CONFIG } from './step8-proposal.config';
 import { STEP9_COUPONS_CONFIG } from './step9-coupons.config';
 import { STEP10_GALLERY_CONFIG } from './step10-gallery.config';
+import { STEP11_SCRATCH_CONFIG } from './step11-scratch.config';
+import { STEP12_PUZZLE_CONFIG } from './step12-puzzle.config';
 
 export const BIRTHDAY_CONFIG = {
   meta: META_CONFIG,
@@ -23,5 +25,7 @@ export const BIRTHDAY_CONFIG = {
   step7Letter: STEP7_LETTER_CONFIG,
   step8Proposal: STEP8_PROPOSAL_CONFIG,
   step9Coupons: STEP9_COUPONS_CONFIG,
-  step10Gallery: STEP10_GALLERY_CONFIG
+  step10Gallery: STEP10_GALLERY_CONFIG,
+  step11Scratch: STEP11_SCRATCH_CONFIG,
+  step12Puzzle: STEP12_PUZZLE_CONFIG
 };

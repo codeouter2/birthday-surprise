@@ -2,6 +2,7 @@ import { META_CONFIG } from './meta.config';
 
 export const STEP10_GALLERY_CONFIG = {
   senderName: META_CONFIG.senderName,
+  backgroundImageUrl: '',
   memoriesTitle: META_CONFIG.cityRouteTitle,
   badgeText: '🎂 Happy Birthday Vaishu 🎂',
   heading: 'Here’s to Many More Chapters Together',

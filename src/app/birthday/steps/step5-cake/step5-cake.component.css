@@ -469,3 +469,89 @@
   .cake-container { transition: none; }
   .cake-container:hover { transform: none; }
 }
+
+/* Candlelit cake reveal and cutting sequence */
+.cake-screen {
+  background: radial-gradient(ellipse at 50% 30%, #966c83, #54374f 50%, #271e35 100%);
+}
+.cake-screen.celebrate-bg {
+  background: radial-gradient(ellipse at 50% 32%, #cf958e, #765074 48%, #30253d);
+}
+.cake-intro {
+  padding: 30px 24px;
+  background: linear-gradient(145deg, #fffdf1, #fae3e7);
+  border: 1px solid #f4d49f;
+  animation: cake-intro-rise .85s cubic-bezier(.2,.8,.25,1) both;
+}
+.cake-intro-emblem { color: #c89656; font-size: 1.4rem; letter-spacing: 5px; margin: 12px 0; }
+.cake-intro .cake-subtitle { margin-bottom: 20px; }
+.cake-reveal-btn {
+  min-height: 45px; width: 100%; border-radius: 999px;
+  background: linear-gradient(120deg,#a65c78,#754c87); box-shadow: 0 8px 20px #814d7a40;
+}
+@keyframes cake-intro-rise { from { opacity: 0; translate: 0 55px; scale: .94; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.cake-stage {
+  position: relative; z-index: 2; width: min(100%, 440px);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 8px; box-sizing: border-box;
+  animation: cake-stage-arrive 1s cubic-bezier(.2,.8,.25,1) both;
+}
+.cake-stage .cake-container {
+  display: block; padding: 0; border: 0; background: transparent;
+  width: min(100%, 395px, 62svh); margin: 0 auto; color: inherit;
+  filter: drop-shadow(0 16px 25px #170e2940);
+}
+.cake-stage .cake-container:disabled { cursor: default; }
+.cake-stage .cake-container:disabled:hover { transform: none; }
+.cake-stage .cake-container:focus-visible { outline: 3px solid #ffe6ac; outline-offset: 4px; border-radius: 16px; }
+.cake-stage-hint {
+  color: #fff4df; font: 600 clamp(.9rem, 3.5vw, 1.05rem) 'Poppins', sans-serif;
+  margin: 12px 0 0; text-shadow: 0 2px 10px #2a193e;
+  animation: cake-text-reveal .55s both;
+}
+.cake-message-box {
+  display: flex; align-items: center; gap: 10px; margin: 14px auto 0;
+  color: #72516a; background: linear-gradient(145deg,#fff9e9,#fce0d8);
+  border: 2px solid #efc58e; border-radius: 14px; padding: 12px 18px;
+  font: 600 .88rem 'Poppins', sans-serif; box-shadow: 0 10px 24px #30213b55;
+  cursor: pointer; animation: cake-note-arrival .7s cubic-bezier(.2,.85,.3,1) both;
+}
+.cake-message-box span { font-size: 1.5rem; color: #ac5d78; }
+.cake-message-box:focus-visible { outline: 3px solid #ffe3a0; outline-offset: 4px; }
+.cake-stage .celebration-msg {
+  margin: 12px auto 0; width: 100%; box-sizing: border-box;
+  animation: cake-note-arrival .8s cubic-bezier(.2,.8,.25,1) both;
+}
+.cake-stage.cake-cut .cake-container { width: min(100%, 315px, 45svh); }
+.cake-cut-mark { animation: cake-cut-reveal .01s 1.28s both; }
+.cake-slice { animation: cake-slice-out .72s 1.3s cubic-bezier(.2,.8,.25,1) both; }
+.cake-knife {
+  transform-origin: 160px 180px;
+  animation: cake-knife-cut 2.15s cubic-bezier(.25,.7,.3,1) both;
+}
+@keyframes cake-stage-arrive { from { opacity: 0; translate: 0 60px; scale: .87; } 75% { opacity: 1; scale: 1.03; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes cake-knife-cut {
+  0%, 25% { opacity: 0; transform: translate(20px,-80px) rotate(-12deg); }
+  40% { opacity: 1; transform: translate(15px,-42px); }
+  60% { opacity: 1; transform: translate(0,0); }
+  76% { opacity: 1; transform: translate(0,29px); }
+  100% { opacity: 0; transform: translate(28px,-55px); }
+}
+@keyframes cake-cut-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cake-slice-out {
+  0% { opacity: 0; transform: translate(0,0); }
+  12% { opacity: 1; }
+  100% { opacity: 1; transform: translate(31px,15px); }
+}
+@keyframes cake-note-arrival { from { opacity: 0; translate: 0 24px; scale: .92; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@media (max-width: 480px), (max-height: 560px) {
+  .cake-stage .cake-container { width: min(100%, 330px, 58svh); }
+  .cake-stage.cake-cut .cake-container { width: min(100%, 265px, 37svh); }
+  .cake-intro { padding: 23px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cake-intro, .cake-stage, .cake-message-box, .cake-stage .celebration-msg { animation: none; }
+  .cake-knife { animation: cake-knife-cut .01ms both; }
+  .cake-slice { animation: cake-slice-out .01ms both; }
+  .cake-cut-mark { animation: none; }
+}

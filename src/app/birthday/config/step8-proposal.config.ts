@@ -1,5 +1,10 @@
+import { META_CONFIG } from './meta.config';
+
 export const STEP8_PROPOSAL_CONFIG = {
   enabled: true,
+  boyName: META_CONFIG.senderName,
+  girlName: META_CONFIG.recipientName,
+  voiceNoteUrl: '',
   heading: 'A Question From My Heart 💖',
   tapPrompt: 'Tap the gift box to reveal what’s inside...',
   tapHint: 'Tap to open 🎁',

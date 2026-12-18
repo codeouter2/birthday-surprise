@@ -730,3 +730,80 @@
     transition: none;
   }
 }
+
+/* Personal background photos and a ribbon-wrapped heart entrance. */
+.finale-background-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; z-index: 0; pointer-events: none;
+}
+.finale-screen.has-custom-background {
+  justify-content: center; align-items: center; padding: 24px 16px;
+  background: #40283b;
+}
+.finale-screen.has-custom-background::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg,#36213235,#42273b50 53%,#28192970);
+}
+.finale-screen.has-custom-background .finale-ambient-bg { z-index: 1; }
+.finale-heart-entrance {
+  width: min(100%, 390px); position: relative; z-index: 2; text-align: center;
+  padding: 15px 10px; box-sizing: border-box; animation: finaleCardEntrance .8s cubic-bezier(.2,.8,.3,1) both;
+}
+.finale-heart-gift {
+  display: grid; place-items: center; position: relative; margin: 0 auto;
+  width: min(100%, 305px); padding: 0; border: 0; background: transparent;
+  cursor: pointer; touch-action: manipulation; filter: drop-shadow(0 18px 25px #25142788);
+  animation: finale-heart-float 3.2s ease-in-out infinite;
+}
+.finale-heart-gift:focus-visible { outline: 3px solid #ffe4b0; outline-offset: 4px; border-radius: 24px; }
+.finale-heart-gift:disabled { cursor: default; }
+.finale-heart-art { display: block; width: 100%; height: auto; overflow: visible; }
+.heart-open-prompt {
+  position: absolute; top: 65%; left: 50%; translate: -50% -50%;
+  text-align: center; white-space: nowrap; color: #fff9ed;
+  padding: 7px 16px; border: 1px solid #ffe2ae; border-radius: 999px;
+  background: #873f65e6; box-shadow: 0 4px 10px #66345255; font: 600 .87rem 'Poppins',sans-serif;
+}
+.finale-heart-caption { color: #fff0db; font: 700 clamp(1.55rem, 5vw, 2rem) 'Dancing Script', Georgia, serif; text-shadow: 0 2px 10px #211423; margin: 12px 0 0; }
+.finale-heart-sparkles { animation: finale-heart-glimmer 2s ease-in-out infinite alternate; }
+.finale-heart-gift.opening { animation: finale-heart-open 1.1s ease-in-out both; }
+.finale-heart-gift.opening .finale-heart-bow { transform-box: fill-box; transform-origin: center; animation: finale-bow-untie .8s ease-in-out both; }
+.finale-heart-gift.opening .finale-heart-ribbon { animation: finale-ribbon-away .65s .1s ease both; }
+.finale-heart-gift.opening .heart-open-prompt { opacity: 0; transition: opacity .15s; }
+@keyframes finale-heart-float { 0%,100% { translate: 0 0; rotate: -1deg; } 50% { translate: 0 -8px; rotate: 1deg; } }
+@keyframes finale-heart-glimmer { from { opacity: .35; } to { opacity: 1; } }
+@keyframes finale-bow-untie { to { transform: translateY(-40px) rotate(-18deg) scale(1.1); opacity: 0; } }
+@keyframes finale-ribbon-away { to { opacity: 0; } }
+@keyframes finale-heart-open { 0%,50% { opacity: 1; scale: 1; } 70% { opacity: 1; scale: 1.08; } 100% { opacity: 0; scale: .85; } }
+
+/* Moving, elegant keepsake after the ribbon opens. */
+.finale-screen .final-card {
+  border: 1px solid #f5d8aa; border-radius: 26px;
+  background: linear-gradient(155deg,#fffdf5,#fff3e7 55%,#f1dce5);
+  box-shadow: 0 18px 48px #21152788, 0 0 0 5px #ffe0b32b;
+  animation: finaleCardEntrance .85s cubic-bezier(.2,.8,.3,1) both, finale-keepsake-float 6s 1s ease-in-out infinite;
+}
+.finale-screen.has-custom-background .final-card { width: min(100%, 480px); }
+.final-card::after {
+  content: ''; position: absolute; inset: 9px; border: 1px solid #d6b58c6b; border-radius: 18px; pointer-events: none;
+}
+.final-card .gallery-cta-box { background: linear-gradient(135deg,#fff9ed,#f7e7ef); border-color: #e8c9c7; }
+.final-card .btn-gallery-trigger { background: linear-gradient(115deg,#955477,#bd7890,#84506e); animation: finale-gallery-pulse 3s ease-in-out infinite; }
+.final-card .final-letter-text,.final-card .signoff-section { animation: finaleCardEntrance .7s .18s both; }
+.final-card .gallery-cta-box { animation: finaleCardEntrance .7s .35s both; }
+.final-card .signoff-section { animation-delay: .5s; }
+@keyframes finale-keepsake-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes finale-gallery-pulse { 0%,100% { box-shadow: 0 7px 18px #7c3a5440; } 50% { box-shadow: 0 9px 24px #c17e9a70; } }
+@media (max-width: 760px) {
+  .finale-screen:not(.introduction-open) { align-items: center; padding: 20px 16px; }
+  .finale-heart-entrance { width: min(100%, 330px); padding: 0 8px; }
+  .finale-heart-gift { width: min(100%, 275px); }
+  .finale-screen.has-custom-background.introduction-open { padding: 20px 12px; }
+  .finale-screen .final-card { padding: 20px 15px; width: min(100%, 460px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale-heart-gift.opening { animation: finale-heart-open .01ms both; }
+  .finale-heart-gift,.finale-heart-sparkles,.finale-screen .final-card,.final-card .btn-gallery-trigger { animation: none; }
+  .finale-heart-gift.opening { animation: finale-heart-open .01ms both; }
+}
+.gallery-next-surprise { margin-top: 16px; padding-top: 12px; border-top: 1px solid #d6b58c55; }

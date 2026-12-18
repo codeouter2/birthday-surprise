@@ -383,7 +383,7 @@
 }
 
 .diamond-twinkle {
-  transform-origin: 66px 19px;
+  transform-origin: 76px 13px;
   animation: diamondSparkle 1.4s ease-in-out infinite alternate;
 }
 
@@ -393,7 +393,7 @@
 }
 
 .ring-aura {
-  transform-origin: 66px 19px;
+  transform-origin: 76px 13px;
   animation: ringHaloPulse 1.8s ease-in-out infinite;
 }
 
@@ -638,4 +638,324 @@
   }
 
   .proposal-ambient-bg::before, .proposal-ambient-bg::after { opacity: .6; }
+}
+
+/* The gift launches a little rocket into the story scene. */
+.gift-box-wrapper {
+  display: block; border: 0; padding: 0; background: transparent;
+  color: inherit; font-family: inherit; touch-action: manipulation;
+}
+.gift-box-wrapper:focus-visible { outline: 3px solid #e4b477; outline-offset: 6px; border-radius: 12px; }
+.gift-box-wrapper:disabled { cursor: default; }
+.gift-box-wrapper .gift-box, .gift-box-wrapper .tap-hint { display: block; }
+.gift-box-wrapper.launching .gift-box { animation: none; transform: none; }
+.gift-box-wrapper.launching .gift-lid { animation: rocket-lid-open .8s ease-out both; }
+.proposal-card.rocket-launching { overflow: visible; }
+.proposal-rocket {
+  position: absolute; z-index: 2; left: 50%; bottom: 35px; width: 47px; height: 100px;
+  translate: -50% 0; transform-origin: center bottom;
+  filter: drop-shadow(0 0 12px #ffe3a877);
+  animation: proposal-rocket-launch 2s cubic-bezier(.35,.65,.3,1) both;
+}
+.rocket-nose { position: absolute; inset: 0 8% 65%; border-radius: 90% 90% 25% 25%; background: linear-gradient(90deg,#a64672,#f7a5bd,#a64672); border: 1px solid #a44b70; }
+.rocket-shell { position: absolute; inset: 24% 8% 15%; border-radius: 45% 45% 24% 24%; background: linear-gradient(90deg,#dcc6ca,#fffbe8 45%,#c6abc2); border: 1px solid #9e7d9e; }
+.rocket-window { position: absolute; top: 20%; left: 50%; translate: -50% 0; width: 18px; height: 18px; border: 3px solid #ae769f; box-sizing: border-box; border-radius: 50%; background: radial-gradient(circle at 30% 27%,#fff,#add5ef 40%,#647cae); }
+.rocket-fin { position: absolute; bottom: 15%; width: 16px; height: 32px; background: linear-gradient(#f1a8b7,#a64874); }
+.rocket-fin-left { left: -3px; border-radius: 80% 5% 5% 20%; transform: skewY(-20deg); }
+.rocket-fin-right { right: -3px; border-radius: 5% 80% 20% 5%; transform: skewY(20deg); }
+.rocket-flame {
+  position: absolute; left: 50%; top: 84%; width: 24px; height: 55px; translate: -50% 0;
+  border-radius: 45% 45% 65% 65%; background: radial-gradient(ellipse at 50% 12%,#fff7ce,#ffc05f 45%,#ef789c 75%,transparent);
+  transform-origin: center top; animation: rocket-flame-flicker .18s alternate infinite;
+}
+.rocket-smoke { position: absolute; left: 50%; bottom: 38px; z-index: 1; width: 0; height: 0; pointer-events: none; }
+.rocket-smoke span { position: absolute; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle,#fff6dd,#efd8dc55); animation: rocket-smoke-puff 1.55s .35s ease-out both; }
+.rocket-smoke span:nth-child(2) { --smoke-x: -49px; animation-delay: .45s; }
+.rocket-smoke span:nth-child(3) { --smoke-x: 45px; animation-delay: .55s; }
+@keyframes rocket-lid-open { to { transform: translate(-58px,-110px) rotate(-35deg); opacity: 0; } }
+@keyframes proposal-rocket-launch {
+  0%,15% { transform: translateY(30px) scale(.45); opacity: 0; }
+  35% { transform: translateY(-16px) scale(1); opacity: 1; }
+  55% { transform: translateY(-65px) scale(1); opacity: 1; }
+  100% { transform: translateY(-85vh) scale(.8); opacity: 1; }
+}
+@keyframes rocket-flame-flicker { from { scale: .85 .8; } to { scale: 1.15 1.2; } }
+@keyframes rocket-smoke-puff { from { opacity: 0; transform: translate(-50%,-50%) scale(.3); } 25% { opacity: .9; } to { opacity: 0; transform: translate(calc(-50% + var(--smoke-x, 0px)), 35px) scale(2.3); } }
+
+/* A cinematic, phone-friendly scene with names tied to the characters. */
+.proposal-card.scene-open { max-width: 600px; padding: 18px 14px 20px; }
+.proposal-card.scene-open .story-illustration-card {
+  border: 0; padding: 0; background: transparent; box-shadow: none;
+  animation: proposal-movie-reveal 1s cubic-bezier(.2,.75,.25,1) both;
+}
+.proposal-card.scene-open .illustration-scene {
+  padding: 7px 0; border: 2px solid #51354d;
+  background: #281c30; border-radius: 14px;
+  box-shadow: 0 10px 24px #30223855, 0 0 0 2px #e5b87c66;
+}
+.proposal-card.scene-open .scene-svg { border-radius: 8px; }
+.character-name {
+  font: 700 15px 'Poppins', sans-serif;
+  fill: #fff8e5; stroke: #563449; stroke-width: 3.5px;
+  stroke-linejoin: round; paint-order: stroke fill;
+  filter: drop-shadow(0 1px 2px #38243d55);
+}
+.walking-stride { animation: proposal-walk-in 2.7s ease-in-out both; }
+.leg-left-walk, .leg-right-walk { animation-iteration-count: 4; }
+@keyframes proposal-walk-in {
+  0% { transform: translate(90px,188px); opacity: 0; }
+  18% { opacity: 1; }
+  33% { transform: translate(145px,184px); }
+  66% { transform: translate(185px,188px); }
+  100% { transform: translate(205px,188px); opacity: 1; }
+}
+@keyframes proposal-movie-reveal {
+  from { opacity: 0; transform: translateY(22px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 540px) {
+  .proposal-card.scene-open { padding: 14px 9px 16px; }
+  .proposal-card.scene-open .illustration-scene { padding: 5px 0; }
+  .character-name { font-size: 17px; }
+  .proposal-card.scene-open .proposal-story-text { padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proposal-rocket { animation: proposal-rocket-launch .01ms both; }
+  .gift-box-wrapper.launching .gift-lid, .rocket-flame, .rocket-smoke span, .proposal-card.scene-open .story-illustration-card { animation: none; }
+}
+/* From the rocket's golden trail into a romantic scene. */
+.proposal-launch-reveal {
+  position: fixed; inset: 0; z-index: 8; pointer-events: none;
+  background: radial-gradient(circle at 50% 15%,#fff7d9,#edc091 35%,#b36f9d 70%,#3a2948);
+  animation: proposal-launch-reveal 1.2s cubic-bezier(.2,.75,.25,1) both;
+}
+.proposal-teaser {
+  padding: 15px 12px 22px;
+  animation: proposal-movie-reveal .95s .25s cubic-bezier(.2,.75,.25,1) both;
+}
+.proposal-teaser-heart {
+  display: grid; place-items: center; margin: 6px auto 24px;
+  width: clamp(130px, 42vw, 188px); aspect-ratio: 1;
+  font: 700 clamp(115px, 39vw, 175px)/1 Georgia,serif;
+  color: #d96b92; text-shadow: 0 7px 0 #9a4168,0 0 32px #ffd2dc;
+  background: radial-gradient(circle,#fff0bda8,transparent 70%);
+  animation: proposal-teaser-pulse 2.2s ease-in-out infinite;
+}
+.proposal-card .proposal-start-btn { width: min(100%, 260px); min-height: 48px; border-radius: 999px; }
+@keyframes proposal-launch-reveal { 0%,18% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes proposal-teaser-pulse { 0%,100% { scale: 1; } 50% { scale: 1.06; } }
+
+/* Five distinct, unhurried walking steps, followed by the proposal. */
+.walking-stride {
+  animation: proposal-five-steps 4.2s .55s linear both;
+}
+.walking-shadow {
+  animation: proposal-shadow-walk 4.2s .55s linear both;
+}
+.leg-left-walk, .leg-right-walk {
+  animation-duration: .42s; animation-delay: .55s;
+  animation-iteration-count: 10;
+}
+@keyframes proposal-five-steps {
+  0% { transform: translate(80px,188px); opacity: 1; }
+  10% { transform: translate(96px,182px); }
+  20% { transform: translate(112px,188px); }
+  30% { transform: translate(128px,182px); }
+  40% { transform: translate(144px,188px); }
+  50% { transform: translate(160px,182px); }
+  60% { transform: translate(176px,188px); }
+  70% { transform: translate(192px,182px); }
+  80% { transform: translate(208px,188px); }
+  90% { transform: translate(224px,182px); }
+  100% { transform: translate(240px,188px); opacity: 1; }
+}
+@keyframes proposal-shadow-walk { from { translate: 0 0; } to { translate: 160px 0; } }
+.kneeling-pop { animation: proposal-kneel-gently 1.15s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes proposal-kneel-gently {
+  from { transform: translate(240px,188px) scale(.95); opacity: .7; }
+  65% { transform: translate(289px,209px) scale(1.01); opacity: 1; }
+  to { transform: translate(288px,206px) scale(1); opacity: 1; }
+}
+.proposal-card.scene-open .story-step-1 { animation: proposal-movie-reveal .7s ease both; }
+.proposal-card.scene-open .story-step-2 { animation: proposal-movie-reveal .7s .65s both; }
+@media (prefers-reduced-motion: reduce) {
+  .proposal-launch-reveal,.proposal-teaser,.proposal-teaser-heart,
+  .proposal-card.scene-open .story-step-1,.proposal-card.scene-open .story-step-2 { animation: none; }
+  .proposal-launch-reveal { display: none; }
+  .walking-stride { animation: proposal-five-steps .01ms both; }
+  .walking-shadow { translate: 160px 0; animation: none; }
+  .kneeling-pop { transform: translate(288px,206px); animation: none; }
+}
+/* A luminous digital watch counting down to the surprise. */
+.proposal-watch {
+  position: relative; width: clamp(145px, 43vw, 185px); height: 205px;
+  margin: 18px auto 7px; display: grid; place-items: center;
+  animation: proposal-movie-reveal .6s ease both;
+}
+.watch-strap {
+  position: absolute; left: 25%; width: 50%; height: 40px;
+  background: repeating-linear-gradient(90deg,#70465e 0 6px,#a16881 7px 12px);
+  border: 1px solid #bd8aa0; border-radius: 8px;
+}
+.watch-strap.top { top: 0; }
+.watch-strap.bottom { bottom: 0; }
+.watch-face {
+  position: relative; width: 100%; box-sizing: border-box; padding: 18px 11px 15px;
+  border: 5px solid #ca9e80; border-radius: 30px;
+  background: linear-gradient(145deg,#282331,#151b2a);
+  box-shadow: 0 10px 26px #48304455, inset 0 0 0 2px #f1c99d55;
+}
+.watch-face::after {
+  content: ''; position: absolute; top: 35%; left: 100%; width: 7px; height: 25px;
+  background: #b48477; border-radius: 0 4px 4px 0;
+}
+.watch-countdown-label { display: block; color: #ffd8b0; letter-spacing: .12em; font: 600 .61rem 'Poppins', sans-serif; margin-bottom: 9px; }
+.watch-digits {
+  display: block; color: #ffdbad; font: 700 clamp(3rem, 13vw, 4rem)/1 'Courier New', monospace;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 16px #ffc57a9e;
+}
+.watch-digits small { font-size: .45em; font-weight: 400; }
+.watch-progress { display: block; height: 5px; margin: 15px 6px 0; background: #ffffff26; border-radius: 10px; overflow: hidden; }
+.watch-progress > span { display: block; height: 100%; background: linear-gradient(90deg,#ffb697,#ffe7a1); border-radius: 10px; transition: width .65s linear; }
+.proposal-teaser { min-height: 230px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.proposal-teaser .proposal-start-btn { margin-top: 26px; animation: proposal-movie-reveal .65s cubic-bezier(.2,.8,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .proposal-watch,.proposal-teaser .proposal-start-btn { animation: none; } .watch-progress > span { transition: none; } }
+/* Gentle blinking, rosy cheeks and storybook expressions. */
+.cute-eyes {
+  transform-box: fill-box; transform-origin: center;
+  animation: character-blink 4.5s ease-in-out infinite;
+}
+.her-character .cute-eyes { animation-delay: .8s; }
+@keyframes character-blink {
+  0%, 43%, 48%, 100% { scale: 1 1; }
+  45.5% { scale: 1 .12; }
+}
+@media (prefers-reduced-motion: reduce) { .cute-eyes { animation: none; } }
+.proposal-dialogue {
+  transform-box: fill-box; transform-origin: center bottom;
+  filter: drop-shadow(0 3px 4px #783d6033);
+  animation: dialogue-pop .55s .9s cubic-bezier(.2,.8,.3,1) both;
+}
+.proposal-dialogue text { font: 700 14px 'Poppins', sans-serif; fill: #89466b; }
+.girl-dialogue { animation-delay: .15s; }
+@keyframes dialogue-pop {
+  from { opacity: 0; transform: translateY(8px) scale(.75); }
+  70% { opacity: 1; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .proposal-dialogue { animation: none; } }
+/* A small plane delivers the personal recording after her yes. */
+.voice-note-delivery {
+  position: relative; margin: 15px auto 6px; padding-top: 12px;
+  width: min(100%, 290px); overflow: hidden;
+}
+.voice-delivery-plane {
+  position: absolute; top: 8px; left: 0; z-index: 1;
+  font-size: 1.7rem; color: #c17c92; filter: drop-shadow(0 3px 4px #8e526755);
+  animation: voice-plane-deliver 1.35s ease-in-out both; pointer-events: none;
+}
+.voice-delivery-plane::before {
+  content: ''; position: absolute; right: 100%; top: 50%; width: 55px; border-top: 2px dashed #d9ae83;
+}
+.voice-note-gift {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  width: 100%; padding: 9px 12px 14px; gap: 4px; border: 1px solid #e5c4a0; border-radius: 16px;
+  background: linear-gradient(140deg,#fff9eb,#f5e3eb);
+  color: #77445e; cursor: pointer; box-shadow: 0 7px 18px #8d576e22;
+  animation: voice-gift-drop .8s .8s cubic-bezier(.22,.75,.3,1) both;
+}
+.voice-note-gift:focus-visible { outline: 3px solid #c28b83; outline-offset: 3px; }
+.voice-gift-icon { position: relative; display: block; width: 82px; height: 70px; margin-top: 5px; }
+.voice-gift-body {
+  position: absolute; inset: 31% 10% 0; border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg,#bd6386 0 40%,#ffe0a1 40% 60%,#e49cae 60%); border: 1px solid #ca87a0;
+  box-shadow: 0 4px 7px #89516b24;
+}
+.voice-gift-lid {
+  position: absolute; z-index: 2; inset: 23% 4% 58%; border-radius: 4px;
+  background: linear-gradient(90deg,#d37e99 0 41%,#ffe2ac 41% 59%,#eca4b5 59%); border: 1px solid #d18da5;
+}
+.voice-gift-bow { position: absolute; left: 43%; top: 5%; width: 14%; height: 16%; border-radius: 50%; background: #e8b96d; }
+.voice-gift-bow::before,.voice-gift-bow::after { content: ''; position: absolute; width: 22px; height: 16px; top: -4px; border: 3px solid #dfb278; border-radius: 70% 45% 65% 45%; }
+.voice-gift-bow::before { right: 50%; rotate: 18deg; }
+.voice-gift-bow::after { left: 50%; rotate: -18deg; }
+.voice-gift-play {
+  position: absolute; z-index: 3; left: 50%; top: 60%; translate: -50% -50%;
+  display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #fff5d9; color: #9a5274;
+  font-size: 12px; box-shadow: 0 2px 4px #693f5b44;
+}
+.voice-gift-title { font: 700 .9rem 'Poppins',sans-serif; }
+.voice-gift-hint { font: 500 .74rem 'Poppins',sans-serif; color: #85657a; }
+.voice-note-gift.is-playing .voice-gift-icon { animation: voice-gift-playing 1.15s ease-in-out infinite; }
+.voice-note-status { margin: 6px 0 0; font-size: .75rem; color: #9a4b61; }
+@keyframes voice-plane-deliver { 0% { opacity: 0; transform: translateX(-80px); } 20% { opacity: 1; } 70% { opacity: 1; transform: translateX(200px); } 100% { opacity: 0; transform: translateX(360px) translateY(-20px); } }
+@keyframes voice-gift-drop { from { opacity: 0; translate: 0 -65px; scale: .8; } 75% { opacity: 1; translate: 0 5px; scale: 1.025; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes voice-gift-playing { 0%,100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+@media (prefers-reduced-motion: reduce) { .voice-delivery-plane { display: none; } .voice-note-gift,.voice-note-gift.is-playing .voice-gift-icon { animation: none; } }
+/* A separate sky scene for the voice-note flight and gift drop. */
+.proposal-screen.voice-screen {
+  background: radial-gradient(ellipse at 75% 22%,#ffe8cf99,transparent 40%),
+              linear-gradient(180deg,#7189b5,#b5a8cf 48%,#f6c5c0 100%);
+}
+.voice-delivery-screen {
+  position: relative; z-index: 2; width: min(100%, 480px); text-align: center;
+  padding: 20px 12px; box-sizing: border-box;
+  animation: proposal-movie-reveal .8s ease both;
+}
+.voice-delivery-heading {
+  color: #fff9ef; font: 700 clamp(2rem, 7vw, 3.1rem)/1.1 'Dancing Script', Georgia, serif;
+  text-shadow: 0 3px 18px #483a7355; margin: 0 0 24px;
+}
+.voice-sky { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+.voice-sky span {
+  position: absolute; width: clamp(140px, 32vw, 320px); aspect-ratio: 3 / 1;
+  background: #fff7eead; border-radius: 50%;
+  filter: blur(2px); box-shadow: 0 8px 22px #7d78ae22;
+}
+.voice-sky span::before,.voice-sky span::after { content: ''; position: absolute; background: inherit; border-radius: 50%; bottom: 20%; aspect-ratio: 1; }
+.voice-sky span::before { left: 15%; width: 37%; }
+.voice-sky span::after { right: 15%; width: 43%; }
+.voice-sky span:nth-child(1) { top: 8%; left: -5%; }
+.voice-sky span:nth-child(2) { top: 25%; right: -13%; opacity: .65; }
+.voice-sky span:nth-child(3) { bottom: 9%; left: -9%; opacity: .55; }
+.voice-flight-area { position: relative; height: 55px; pointer-events: none; }
+.voice-flight-area .voice-delivery-plane {
+  position: absolute; top: 0; left: 50%; font-size: 3rem; color: #fff2d8;
+  text-shadow: 0 3px 10px #624f8a; filter: drop-shadow(0 5px 8px #624f8a66);
+  animation: voice-full-flight 2.2s cubic-bezier(.25,.65,.3,1) both;
+}
+.voice-flight-area .voice-delivery-plane::before { width: 90px; border-color: #fff7e6a8; }
+.voice-plane-trail { position: absolute; top: 65%; right: 80%; width: 55px; border-top: 2px solid #fff5e4a8; transform: rotate(-6deg); }
+.voice-delivery-screen .voice-note-delivery { overflow: visible; margin-top: 12px; padding: 0; width: min(100%, 260px); }
+.voice-delivery-screen .voice-note-gift {
+  padding: 16px 12px 20px; border: 0; background: transparent; box-shadow: none; color: #593856;
+  animation: voice-delivery-drop 1.2s 1.1s cubic-bezier(.22,.75,.3,1) both;
+}
+.voice-delivery-screen .voice-gift-icon { width: 135px; height: 116px; margin-bottom: 10px; filter: drop-shadow(0 12px 15px #653e703e); }
+.voice-delivery-screen .voice-gift-title { color: #593856; font-size: 1.12rem; }
+.voice-delivery-screen .voice-gift-hint { color: #5f4b6f; font-size: .86rem; }
+.voice-delivery-screen .voice-gift-bow::before,.voice-delivery-screen .voice-gift-bow::after { width: 34px; height: 23px; border-width: 4px; }
+.voice-delivery-screen .voice-gift-play { width: 34px; height: 34px; font-size: 15px; }
+.voice-delivery-next {
+  margin-top: 22px; width: min(100%, 310px); min-height: 46px; border-radius: 999px;
+  background: linear-gradient(120deg,#995f8d,#6e578f);
+  box-shadow: 0 8px 20px #68496e44; animation: proposal-movie-reveal .6s ease both;
+}
+@keyframes voice-full-flight {
+  0% { opacity: 0; transform: translateX(-65vw) translateY(12px) rotate(-8deg); }
+  18% { opacity: 1; }
+  50% { transform: translateX(-50%) translateY(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(65vw) translateY(-30px) rotate(-8deg); opacity: 0; }
+}
+@keyframes voice-delivery-drop {
+  0% { opacity: 0; translate: 0 -90px; scale: .65; rotate: -7deg; }
+  18% { opacity: 1; }
+  73% { opacity: 1; translate: 0 9px; scale: 1.04; rotate: 3deg; }
+  100% { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-delivery-screen,.voice-flight-area .voice-delivery-plane,.voice-delivery-next { animation: none; }
+  .voice-flight-area .voice-delivery-plane { display: none; }
+  .voice-delivery-screen .voice-note-gift { animation: voice-delivery-drop .01ms both; }
 }

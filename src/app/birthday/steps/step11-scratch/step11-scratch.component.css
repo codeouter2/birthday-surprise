@@ -1,0 +1,124 @@
+.scratch-picture-screen {
+  position: relative;
+  min-height: 100svh;
+  padding: max(22px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  background: radial-gradient(ellipse at 50% 27%, #a66983, #563b62 55%, #2c253c 100%);
+}
+.scratch-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(circle, #ffe5bd55 1px, transparent 1.5px) 0 0 / 35px 35px;
+}
+.scratch-sparkle {
+  position: absolute;
+  color: #ffe5af;
+  text-shadow: 0 0 14px #ffdd9e;
+  animation: scratch-twinkle 2.4s ease-in-out infinite alternate;
+}
+.sparkle-a { top: 14%; left: 12%; font-size: 1.1rem; }
+.sparkle-b { top: 27%; right: 13%; animation-delay: -.7s; }
+.sparkle-c { bottom: 22%; left: 17%; animation-delay: -1.3s; }
+.sparkle-d { bottom: 15%; right: 19%; font-size: 1.3rem; animation-delay: -1s; }
+.scratch-experience {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 440px);
+  text-align: center;
+  animation: scratch-enter .7s cubic-bezier(.2,.8,.3,1) both;
+}
+.scratch-heading {
+  font: 700 clamp(2.25rem, 8vw, 3.3rem)/1.1 'Dancing Script', Georgia, serif;
+  color: #fff1d8;
+  text-shadow: 0 2px 18px #41273d;
+  margin: 0 0 7px;
+}
+.scratch-subtitle {
+  color: #f6e2e5;
+  margin: 0 auto 16px;
+  max-width: 36ch;
+  font: 500 .9rem/1.55 'Poppins', sans-serif;
+}
+.scratch-photo-frame {
+  position: relative;
+  width: min(100%, 355px, 55svh);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  padding: 7px;
+  box-sizing: border-box;
+  border: 2px solid #e7bb83;
+  border-radius: 21px;
+  background: #fff5e7;
+  overflow: hidden;
+  box-shadow: 0 18px 42px #220f2866, 0 0 0 5px #f5d4a633;
+}
+.scratch-hidden-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f5e9e3;
+}
+.scratch-foil {
+  position: absolute;
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+  transition: opacity .6s ease-in-out;
+}
+.scratch-foil:focus-visible { outline: 3px solid #fff0ba; outline-offset: 3px; }
+.scratch-foil.is-revealed { opacity: 0; pointer-events: none; }
+.scratch-photo-frame.is-revealed {
+  animation: scratch-photo-revealed .8s cubic-bezier(.2,.8,.3,1) both;
+  box-shadow: 0 18px 42px #220f2877, 0 0 25px #ffe0ab77;
+}
+.scratch-photo-loading {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 90%;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #fff5d9ed;
+  color: #805d49;
+  font-size: .72rem;
+  pointer-events: none;
+}
+.scratch-progress-wrap { width: min(100%, 300px); margin: 16px auto 0; }
+.scratch-progress-track { height: 8px; overflow: hidden; border: 1px solid #fbe2b844; border-radius: 999px; background: #ffffff25; }
+.scratch-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#e8acb8,#ffe3a2); transition: width .15s ease; }
+.scratch-progress-label { display: block; margin-top: 6px; color: #ffe8cc; font: 600 .78rem 'Poppins', sans-serif; }
+.scratch-reveal-note {
+  margin: 16px auto 0;
+  padding: 12px 16px;
+  max-width: 350px;
+  border: 1px solid #f2d0a7;
+  border-radius: 15px;
+  background: linear-gradient(150deg,#fffaf0,#f4e3e8);
+  box-shadow: 0 9px 24px #25172945;
+  animation: scratch-enter .65s ease both;
+}
+.scratch-reveal-note span { color: #bf9263; letter-spacing: 5px; }
+.scratch-reveal-note p { color: #784b65; font: 700 clamp(1.35rem, 5vw, 1.8rem)/1.25 'Dancing Script', Georgia, serif; margin: 5px 0 0; overflow-wrap: anywhere; }
+.scratch-image-empty { color: #fff0dc; padding: 16px; font-size: .9rem; }
+.scratch-next-btn { margin-top: 17px; min-height: 46px; width: min(100%, 300px); border-radius: 999px; background: linear-gradient(125deg,#b97694,#805277); box-shadow: 0 9px 20px #30213c55; animation: scratch-enter .5s .2s both; }
+.scratch-next-btn:focus-visible { outline: 3px solid #ffe0ad; outline-offset: 3px; }
+@keyframes scratch-twinkle { from { opacity: .25; scale: .7; } to { opacity: 1; scale: 1.2; } }
+@keyframes scratch-enter { from { opacity: 0; translate: 0 25px; } to { opacity: 1; translate: 0 0; } }
+@keyframes scratch-photo-revealed { from { scale: .97; } 50% { scale: 1.025; } to { scale: 1; } }
+@media (max-width: 500px) {
+  .scratch-photo-frame { width: min(100%, 305px, 53svh); }
+  .scratch-picture-screen { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scratch-experience,.scratch-sparkle,.scratch-photo-frame.is-revealed,.scratch-reveal-note,.scratch-next-btn { animation: none; }
+  .scratch-foil,.scratch-progress-track span { transition: none; }
+}
