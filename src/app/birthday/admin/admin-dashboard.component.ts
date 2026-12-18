@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminAuthService } from '../services/admin-auth.service';
-import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTRY, SurpriseProject, SurpriseRtdbService, getEnrollmentPlanAmount, getEnrollmentAddOnRevenue, getEnrollmentTotalPaid, isValidPlanReceivedAmount, getPlanStepLimit } from '../services/birthday-project.service';
+import { DEFAULT_PLANS, EnrollmentLead, PaymentSettings, PlanConfig, StepAddOnGroup, STEP_REGISTRY, SurpriseProject, SurpriseRtdbService, getEnrollmentPlanAmount, getEnrollmentAddOnRevenue, getEnrollmentTotalPaid, isValidPlanReceivedAmount, getPlanStepLimit } from '../services/birthday-project.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -105,6 +105,7 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
           <div class="lead-plan"><strong>{{ planFor(lead.plan).name }}</strong><span>Plan price: ₹{{ lead.price | number:'1.0-2' }} · {{ planFor(lead.plan).duration }}</span><small *ngFor="let answer of customFieldEntries(lead)">{{ answer[0] }}: {{ answer[1] }}</small><small class="lead-total" *ngIf="lead.paymentDone || stepAddOnTotal(lead)">Total collected: ₹{{ totalPaid(lead) | number:'1.0-2' }}</small></div>
           <button *ngIf="stepAddOnEntries(lead).length" type="button" class="extra-steps-button" (click)="openStepAddOnDialog(lead)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Extra steps <span>{{ stepAddOnEntries(lead).length }}</span></button>
                     <div class="lead-payment-controls">
+            <button type="button" class="receipt-view-button" *ngIf="lead.paymentScreenshotPath" (click)="viewPaymentScreenshot(lead)"><i class="fa-solid fa-image" aria-hidden="true"></i> View payment screenshot</button>
             <label class="payment-amount-label" [for]="'received-' + lead.id">Amount received (₹)</label>
             <div class="payment-amount-row">
               <input [id]="'received-' + lead.id" type="number" min="0" step="0.01" inputmode="decimal"
@@ -127,6 +128,18 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <nav class="pagination" aria-label="Plan request pages" *ngIf="leadPageCount > 1"><button type="button" (click)="changeLeadPage(leadPage - 1)" [disabled]="leadPage === 1" aria-label="Previous requests page">←</button><span>Page {{ leadPage }} of {{ leadPageCount }}</span><button type="button" (click)="changeLeadPage(leadPage + 1)" [disabled]="leadPage === leadPageCount" aria-label="Next requests page">→</button></nav>
         </div>
       </details>
+      <details class="dashboard-accordion payment-settings">
+        <summary class="dashboard-summary"><span><small class="eyebrow">PAYMENT SETTINGS</small><strong>UPI payment QR</strong></span><span class="accordion-meta">{{ paymentSettings.upiId ? 'Configured' : 'Setup required' }}<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
+        <div class="accordion-body">
+          <form class="payment-settings-form" (ngSubmit)="savePaymentSettings()">
+            <label>UPI ID<input name="upiId" type="text" [(ngModel)]="paymentSettings.upiId" placeholder="yourname@bank" required /></label>
+            <label>Payee name<input name="payeeName" type="text" [(ngModel)]="paymentSettings.payeeName" placeholder="Name shown in UPI apps" required /></label>
+            <button type="submit" class="new-surprise" [disabled]="savingPaymentSettings">{{ savingPaymentSettings ? 'Saving...' : 'Save UPI details' }}</button>
+          </form>
+          <p class="payment-setting-note">Both plans use this UPI account and generate a QR with the selected plan price.</p>
+          <p class="notice" role="status" *ngIf="paymentSettingsMessage">{{ paymentSettingsMessage }}</p>
+        </div>
+      </details>
       <details class="dashboard-accordion plan-settings">
         <summary class="dashboard-summary"><span><small class="eyebrow">CONFIGURATION</small><strong>Plans & enrollment fields</strong></span><span class="accordion-meta">{{ plans.length }} plans<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
         <div class="accordion-body">
@@ -141,6 +154,18 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <p class="notice" *ngIf="planMessage">{{ planMessage }}</p>
         </div>
       </details>
+        <div class="addon-modal-backdrop" *ngIf="receiptLead" (click)="closePaymentScreenshot()">
+          <section class="addon-modal receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title" (click)="$event.stopPropagation()">
+            <button type="button" class="addon-modal-close" (click)="closePaymentScreenshot()" aria-label="Close payment screenshot">×</button>
+            <span class="addon-modal-kicker">PAYMENT PROOF</span>
+            <h2 id="receipt-modal-title">{{ receiptLead.name }}</h2>
+            <p class="addon-modal-email">{{ receiptLead.email }} · {{ receiptLead.phone }}</p>
+            <p class="receipt-plan">{{ planFor(receiptLead.plan).name }} · ₹{{ receiptLead.price | number:'1.0-2' }}</p>
+            <p *ngIf="receiptLoading" role="status">Loading payment screenshot...</p>
+            <p *ngIf="receiptError" class="notice error" role="alert">{{ receiptError }}</p>
+            <img *ngIf="receiptImageUrl" [src]="receiptImageUrl" alt="Customer payment screenshot" />
+          </section>
+        </div>
         <div class="addon-modal-backdrop" *ngIf="selectedAddOnLead" (click)="closeStepAddOnDialog()" role="presentation">
           <section class="addon-modal" role="dialog" aria-modal="true" aria-labelledby="addon-dialog-title" (click)="$event.stopPropagation()">
             <button type="button" class="addon-modal-close" (click)="closeStepAddOnDialog()" aria-label="Close extra step requests">×</button>
@@ -400,6 +425,16 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
     .addon-payment-editor .payment-amount-save { min-height:40px; }
     .addon-payment-message { margin:14px 0 0; line-height:1.5; }
     .addon-actions button:disabled { opacity:.55; cursor:default; }
+    .payment-settings-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:12px; }
+    .payment-settings-form label { display:grid; gap:6px; font-size:.78rem; font-weight:700; color:#766a78; }
+    .payment-settings-form input { min-width:0; width:100%; min-height:44px; padding:10px; border:1px solid #e0d6df; border-radius:10px; background:#fff; color:#312633; font:inherit; font-size:16px; }
+    .payment-settings-form .new-surprise { min-height:44px; justify-content:center; }
+    .payment-setting-note { color:#766a78; font-size:.78rem; margin:12px 0 0; }
+    .receipt-view-button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:7px 9px; border:1px solid #cdbbdc; background:#f5effa; color:#654a86; font:inherit; font-size:.72rem; font-weight:700; border-radius:9px; cursor:pointer; }
+    .receipt-modal { width:min(100%,590px); }
+    .receipt-plan { padding:10px 12px; border-radius:10px; background:#f6edf3; color:#7e365a; font-weight:700; font-size:.85rem; }
+    .receipt-modal img { display:block; max-width:100%; max-height:62dvh; margin:auto; object-fit:contain; border:1px solid #e9e1e7; border-radius:12px; }
+    @media(max-width:640px) { .payment-settings-form { grid-template-columns:1fr; } }
     /* Admin dashboard visual system */
     .dashboard {
       --admin-ink:#312633;
@@ -516,6 +551,53 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   readonly maxAvailableSteps = STEP_REGISTRY.length;
   projects: SurpriseProject[] = [];
+  paymentSettings: PaymentSettings = { upiId: '', payeeName: '' };
+  savingPaymentSettings = false;
+  paymentSettingsMessage = '';
+  receiptLead: EnrollmentLead | null = null;
+  receiptLoading = false;
+  receiptError = '';
+  receiptImageUrl = '';
+  private receiptRequest = 0;
+
+  async savePaymentSettings(): Promise<void> {
+    if (this.savingPaymentSettings) return;
+    this.savingPaymentSettings = true;
+    this.paymentSettingsMessage = '';
+    try {
+      await this.projectsService.savePaymentSettings(this.paymentSettings);
+      this.paymentSettingsMessage = 'UPI payment details saved.';
+    } catch (error) {
+      this.paymentSettingsMessage = error instanceof Error ? error.message : 'Could not save payment details.';
+    } finally {
+      this.savingPaymentSettings = false;
+    }
+  }
+
+  async viewPaymentScreenshot(lead: EnrollmentLead): Promise<void> {
+    if (!lead.paymentScreenshotPath) return;
+    this.closePaymentScreenshot();
+    const request = ++this.receiptRequest;
+    this.receiptLead = lead;
+    this.receiptLoading = true;
+    try {
+      const blob = await this.projectsService.loadPaymentScreenshot(lead.paymentScreenshotPath);
+      if (request === this.receiptRequest) this.receiptImageUrl = URL.createObjectURL(blob);
+    } catch (error) {
+      if (request === this.receiptRequest) this.receiptError = error instanceof Error ? error.message : 'Could not load payment screenshot.';
+    } finally {
+      if (request === this.receiptRequest) this.receiptLoading = false;
+    }
+  }
+
+  closePaymentScreenshot(): void {
+    this.receiptRequest++;
+    if (this.receiptImageUrl) URL.revokeObjectURL(this.receiptImageUrl);
+    this.receiptImageUrl = '';
+    this.receiptLead = null;
+    this.receiptLoading = false;
+    this.receiptError = '';
+  }
   editingRecipientId: string | null = null;
   recipientNameDraft = '';
   savingRecipientName = false;
@@ -661,6 +743,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
         }
       });
       this.plans = await this.projectsService.getPlans();
+      this.paymentSettings = await this.projectsService.getPaymentSettings();
     } catch (error) {
       this.errorMessage = error instanceof Error ? error.message : 'Could not load projects.';
     } finally {
@@ -669,6 +752,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.closePaymentScreenshot();
     this.navigationSubscription?.unsubscribe();
     this.stopWatchingEnrollments?.();
   }

@@ -2,7 +2,9 @@ import { BIRTHDAY_CONFIG } from '../config';
 export const STEP_CONFIG_KEYS = ['step1Passcode', 'step2Greeting', 'step3Balloons', 'step4Bouquet', 'step5Cake', 'step6Moments', 'step7Letter', 'step8Proposal', 'step9Coupons', 'step10Gallery', 'step11Scratch', 'step12Puzzle'] as const;
 import { Injectable } from '@angular/core';
 import { ref, set, get, update, push, onValue, remove, runTransaction } from 'firebase/database';
-import { rtdb, auth } from '../core/firebase.client';
+import { rtdb, auth, storage } from '../core/firebase.client';
+import { ref as storageRef, getBlob } from 'firebase/storage';
+import { supabase, SUPABASE_STORAGE_BUCKET } from '../core/supabase.client';
 
 export interface StepDefinition {
   id: string;        // e.g., 'step1', 'step2', 'step3'
@@ -73,6 +75,20 @@ export interface SurpriseProject {
   isManual?: boolean;
 }
 
+export interface PaymentSettings {
+  upiId: string;
+  payeeName: string;
+}
+
+export const PAYMENT_SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const PAYMENT_SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
+
+export function validatePaymentScreenshot(file: File): void {
+  if (!PAYMENT_SCREENSHOT_TYPES.includes(file.type) || file.size === 0 || file.size > PAYMENT_SCREENSHOT_MAX_BYTES) {
+    throw new Error('Choose a JPG, PNG or WebP screenshot up to 5 MB.');
+  }
+}
+
 export interface PlanField { key: string; label: string; type: 'text' | 'email' | 'tel' | 'number'; required: boolean; }
 export interface PlanConfig {
   id: 'premium' | 'pro-premium'; name: string; price: number; duration: string;
@@ -89,6 +105,7 @@ export interface EnrollmentLead {
   submittedAt: number;
   customFields?: Record<string, string>;
   paymentDone?: boolean;
+  paymentScreenshotPath?: string;
   receivedAmount?: number;
   totalPaidAmount?: number;
   stepAddOnRevenue?: number;
@@ -518,7 +535,105 @@ export class SurpriseRtdbService {
     await update(ref(rtdb, `projects/${id}`), updates);
   }
 
-  async createEnrollment(lead: Omit<EnrollmentLead, 'id' | 'submittedAt' | 'paymentApprovedAt'>): Promise<string> {
+  async getPaymentSettings(): Promise<PaymentSettings> {
+    const snapshot = await get(ref(rtdb, 'paymentSettings'));
+    const value = snapshot.val();
+    return { upiId: String(value?.upiId || ''), payeeName: String(value?.payeeName || '') };
+  }
+
+  async savePaymentSettings(settings: PaymentSettings): Promise<void> {
+    if (!auth.currentUser) throw new Error('Admin sign-in is required.');
+    const upiId = settings.upiId.trim();
+    const payeeName = settings.payeeName.trim();
+    if (!/^[a-z0-9._-]+@[a-z0-9.-]+$/i.test(upiId) || !payeeName) {
+      throw new Error('Enter a valid UPI ID and payee name.');
+    }
+    await set(ref(rtdb, 'paymentSettings'), { upiId, payeeName });
+  }
+
+  async loadPaymentScreenshot(path: string): Promise<Blob> {
+    if (!auth.currentUser) throw new Error('Admin sign-in is required.');
+    const inSupabase = path.startsWith('supabase:');
+    const objectPath = inSupabase ? path.slice('supabase:'.length) : path;
+    if (!/^payment-receipts\/[A-Za-z0-9_-]+\/receipt(?:-[A-Za-z0-9_-]+)?\.(jpg|png|webp)$/.test(objectPath)) {
+      throw new Error('Invalid payment screenshot reference.');
+    }
+
+    if (!inSupabase) return getBlob(storageRef(storage, objectPath), PAYMENT_SCREENSHOT_MAX_BYTES);
+
+    const { data, error } = await supabase.storage.from(SUPABASE_STORAGE_BUCKET).download(objectPath);
+    if (error || !data) {
+      throw new Error('Could not load payment screenshot: ' + (error?.message || 'File not found.'));
+    }
+    return data;
+  }
+
+  async findEnrollmentForPayment(emailInput: string, phoneInput: string): Promise<EnrollmentLead | null> {
+    const email = emailInput.trim().toLowerCase();
+    const phone = phoneInput.replace(/\D/g, '');
+    const enrollments = await this.getEnrollments();
+    const byEmail = enrollments.find(lead => lead.email.trim().toLowerCase() === email);
+    const byPhone = enrollments.find(lead => lead.phone.replace(/\D/g, '') === phone);
+    if (!byEmail && !byPhone) return null;
+    if (!byEmail || !byPhone || byEmail.id !== byPhone.id) {
+      throw new Error('Email and phone number must match the same saved plan request.');
+    }
+    return byEmail;
+  }
+
+  private async uploadPaymentScreenshot(enrollmentId: string, screenshot: File): Promise<string> {
+    validatePaymentScreenshot(screenshot);
+    const extension = screenshot.type === 'image/jpeg' ? 'jpg' : screenshot.type === 'image/webp' ? 'webp' : 'png';
+    const receiptId = push(ref(rtdb, 'enrollments/' + enrollmentId)).key;
+    if (!receiptId) throw new Error('Could not create payment screenshot reference.');
+    const path = 'payment-receipts/' + enrollmentId + '/receipt-' + receiptId + '.' + extension;
+    const { error } = await supabase.storage.from(SUPABASE_STORAGE_BUCKET).upload(path, screenshot, {
+      contentType: screenshot.type,
+      cacheControl: '0',
+      upsert: false
+    });
+    if (error) throw new Error('Could not upload payment screenshot: ' + error.message);
+    return 'supabase:' + path;
+  }
+
+  private async removePaymentScreenshot(path: string): Promise<void> {
+    if (!path.startsWith('supabase:')) return;
+    await supabase.storage.from(SUPABASE_STORAGE_BUCKET).remove([path.slice('supabase:'.length)]);
+  }
+
+  async submitExistingPaymentScreenshot(email: string, phone: string, enrollmentId: string, screenshot: File): Promise<void> {
+    const lead = await this.findEnrollmentForPayment(email, phone);
+    if (!lead || lead.id !== enrollmentId) throw new Error('Saved plan request not found.');
+    if (lead.paymentDone || lead.paymentScreenshotPath) throw new Error('Payment has already been submitted or approved.');
+    const path = await this.uploadPaymentScreenshot(lead.id, screenshot);
+    try {
+      const result = await runTransaction(ref(rtdb, 'enrollments/' + lead.id), value => {
+        if (!value) return null;
+        if (value.paymentDone || value.paymentScreenshotPath ||
+          value.email.trim().toLowerCase() !== lead.email.trim().toLowerCase() ||
+          value.phone.replace(/\D/g, '') !== lead.phone.replace(/\D/g, '')) return;
+        return { ...value, paymentScreenshotPath: path };
+      }, { applyLocally: false });
+      if (!result.committed || !result.snapshot.exists()) throw new Error('Payment request changed. Check your contact details again.');
+    } catch (error) {
+      await this.removePaymentScreenshot(path).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async validateNewEnrollment(emailInput: string, phoneInput: string): Promise<void> {
+    const email = emailInput.trim().toLowerCase();
+    const phone = phoneInput.replace(/\D/g, '');
+    const existing = await this.getEnrollments();
+    if (existing.some(item => item.email.trim().toLowerCase() === email)) {
+      throw new Error('This email already has a plan request. Use a different email.');
+    }
+    if (existing.some(item => item.phone.replace(/\D/g, '') === phone)) {
+      throw new Error('This phone number already has a plan request. Use a different number.');
+    }
+  }
+
+  async createEnrollment(lead: Omit<EnrollmentLead, 'id' | 'submittedAt' | 'paymentApprovedAt' | 'paymentScreenshotPath'>, screenshot?: File): Promise<string> {
     const email = lead.email.trim().toLowerCase();
     const phoneInput = lead.phone.trim();
     const phone = phoneInput.replace(/\D/g, '');
@@ -528,28 +643,32 @@ export class SurpriseRtdbService {
     if (!/^\+?[0-9 ()-]+$/.test(phoneInput) || phone.length < 10 || phone.length > 15) {
       throw new Error('Enter a valid phone number with 10 to 15 digits.');
     }
-    const existing = await this.getEnrollments();
-    if (existing.some(item => item.email.trim().toLowerCase() === email)) {
-      throw new Error('This email already has a plan request. Use a different email.');
-    }
-    if (existing.some(item => item.phone.replace(/\D/g, '') === phone)) {
-      throw new Error('This phone number already has a plan request. Use a different number.');
-    }
+    await this.validateNewEnrollment(email, phoneInput);
+    if (!lead.isManual && !screenshot) throw new Error('Upload your payment screenshot.');
     const enrollmentRef = push(ref(rtdb, 'enrollments'));
     if (!enrollmentRef.key) throw new Error('Could not create enrollment record.');
+    const paymentScreenshotPath = screenshot ? await this.uploadPaymentScreenshot(enrollmentRef.key, screenshot) : undefined;
     const paymentDone = lead.paymentDone === true;
     const record = {
       ...lead, email, phone, paymentDone,
+      ...(paymentScreenshotPath ? { paymentScreenshotPath } : {}),
       ...(paymentDone ? { receivedAmount: getEnrollmentPlanAmount(lead) } : {}),
       paymentApprovedAt: paymentDone ? Date.now() : null,
       isManual: lead.isManual === true,
       submittedAt: Date.now()
     };
-    await set(enrollmentRef, {
-      ...record,
-      stepAddOnRevenue: getEnrollmentAddOnRevenue(record),
-      totalPaidAmount: getEnrollmentTotalPaid(record)
-    });
+    try {
+      await set(enrollmentRef, {
+        ...record,
+        stepAddOnRevenue: getEnrollmentAddOnRevenue(record),
+        totalPaidAmount: getEnrollmentTotalPaid(record)
+      });
+    } catch (error) {
+      if (paymentScreenshotPath) {
+        await this.removePaymentScreenshot(paymentScreenshotPath).catch(() => undefined);
+      }
+      throw error;
+    }
     return enrollmentRef.key;
   }
 

@@ -1,0 +1,16 @@
+{
+  "paymentSettings": {
+    ".read": true,
+    ".write": "auth != null && auth.token.admin == true",
+    ".validate": "newData.hasChildren(['upiId', 'payeeName'])",
+    "upiId": {
+      ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/)"
+    },
+    "payeeName": {
+      ".validate": "newData.isString() && newData.val().length > 0"
+    },
+    "$other": {
+      ".validate": false
+    }
+  }
+}

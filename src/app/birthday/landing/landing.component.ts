@@ -1,8 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { PlanConfig, SurpriseRtdbService, DEFAULT_PLANS, STEP_REGISTRY } from '../services/birthday-project.service';
+import { PlanConfig, SurpriseRtdbService, DEFAULT_PLANS, STEP_REGISTRY, PaymentSettings, EnrollmentLead, validatePaymentScreenshot } from '../services/birthday-project.service';
+
+import * as QRCode from 'qrcode';
 
 type PlanId = 'premium' | 'pro-premium';
 
@@ -84,29 +86,64 @@ type PlanId = 'premium' | 'pro-premium';
             <button type="button" class="plan-button primary" (click)="choosePlan('pro-premium')">Choose {{ plan('pro-premium').name }} <span>→</span></button>
           </article>
         </div>
-        <p class="payment-note">No payment is collected here yet. We’ll contact you to arrange the next step.</p>
+        <p class="payment-note">Pay through UPI, then upload your payment screenshot for verification.</p><button type="button" class="existing-payment-button" (click)="choosePlan(null)"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Pay / upload payment screenshot</button>
       </section>
 
-      <section class="enroll-section" id="enroll" *ngIf="selectedPlan">
+      <section class="enroll-section" id="enroll" *ngIf="enrollmentOpen">
         <div class="enroll-card">
-          <button class="close-enroll" type="button" aria-label="Close enrollment form" (click)="selectedPlan = null">×</button>
+          <button class="close-enroll" type="button" aria-label="Close enrollment form" (click)="closeEnrollment()" [disabled]="savingLead">×</button>
           <span class="eyebrow">LET’S GET YOUR SURPRISE STARTED</span>
-          <h2>Tell us where to reach you.</h2>
-          <p class="enroll-summary">{{ activePlan?.name }} · ₹{{ activePlan?.price }} · {{ activePlan?.duration }}</p>
-          <form (ngSubmit)="submitEnrollment()" novalidate>
-            <label for="lead-name">Your name</label><input id="lead-name" name="name" type="text" required autocomplete="name" [(ngModel)]="leadName" placeholder="What should we call you?" />
+          <h2>{{ paymentOpen ? 'Complete your payment' : 'Find your surprise plan' }}</h2>
+          <form (ngSubmit)="contactChecked ? openPayment() : checkPaymentContact()" novalidate>
             <div class="contact-row">
-              <div><label for="lead-email">Email address</label><input id="lead-email" name="email" type="email" required autocomplete="email" [(ngModel)]="leadEmail" (ngModelChange)="emailError = ''" (blur)="validateEmailField()" [class.invalid]="emailError" [attr.aria-invalid]="!!emailError" aria-describedby="lead-email-error" placeholder="you@example.com" /><small class="field-error" id="lead-email-error" *ngIf="emailError">{{ emailError }}</small></div>
-              <div><label for="lead-phone">Contact number</label><input id="lead-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" pattern="^[+]?[0-9 ()-]{7,20}$" [(ngModel)]="leadPhone" (ngModelChange)="phoneError = ''" (blur)="validatePhoneField()" [class.invalid]="phoneError" [attr.aria-invalid]="!!phoneError" aria-describedby="lead-phone-error" placeholder="e.g. +91 98765 43210" /><small class="field-error" id="lead-phone-error" *ngIf="phoneError">{{ phoneError }}</small></div>
+              <div><label for="lead-email">Email address *</label><input id="lead-email" name="email" type="email" required autocomplete="email" [(ngModel)]="leadEmail" [readOnly]="contactChecked || savingLead" (ngModelChange)="emailError = ''" (blur)="validateEmailField()" [class.invalid]="emailError" [attr.aria-invalid]="!!emailError" aria-describedby="lead-email-error" placeholder="you@example.com" /><small class="field-error" id="lead-email-error" *ngIf="emailError">{{ emailError }}</small></div>
+              <div><label for="lead-phone">Contact number *</label><input id="lead-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" [(ngModel)]="leadPhone" [readOnly]="contactChecked || savingLead" (ngModelChange)="phoneError = ''" (blur)="validatePhoneField()" [class.invalid]="phoneError" [attr.aria-invalid]="!!phoneError" aria-describedby="lead-phone-error" placeholder="e.g. +91 98765 43210" /><small class="field-error" id="lead-phone-error" *ngIf="phoneError">{{ phoneError }}</small></div>
             </div>
-            <div class="custom-field" *ngFor="let field of activePlan?.fields"><label [for]="'custom-' + field.key">{{ field.label }}</label><input [id]="'custom-' + field.key" [name]="'custom-' + field.key" [type]="field.type" [required]="field.required" [(ngModel)]="customAnswers[field.key]" [placeholder]="'Enter ' + field.label.toLowerCase()" /></div>
-            <p class="form-error" role="alert" *ngIf="formError">{{ formError }}</p>
-            <button class="submit-lead" type="submit" [disabled]="savingLead">{{ savingLead ? 'Sending…' : 'Send my request · ₹' + planPrice }}</button>
-            <small>Your details are used to follow up about this plan. No payment is taken on this page.</small>
+            <button *ngIf="!contactChecked" class="submit-lead" type="submit" [disabled]="savingLead">{{ savingLead ? 'Checking...' : 'Check email and phone' }}</button>
+            <button *ngIf="contactChecked && !paymentOpen" type="button" class="checkout-back" (click)="backToContact()" [disabled]="savingLead">Edit contact details</button>
+            <ng-container *ngIf="contactChecked && !paymentOpen">
+              <div class="saved-plan-card" *ngIf="existingEnrollment as existing">
+                <span class="saved-plan-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                <span><small>Saved plan found</small><strong>{{ plan(existing.plan).name }}</strong></span><strong>₹{{ existing.price }}</strong>
+              </div>
+              <div class="payment-state" *ngIf="existingEnrollment?.paymentDone">Your payment is approved. <a routerLink="/start-surprise" (click)="closeEnrollment()">Start your surprise →</a></div>
+              <div class="payment-state" *ngIf="!existingEnrollment?.paymentDone && existingEnrollment?.paymentScreenshotPath">Payment screenshot already received. Your request is awaiting admin approval.</div>
+              <ng-container *ngIf="!existingEnrollment">
+                <label for="payment-plan">Choose plan *</label>
+                <select id="payment-plan" name="plan" [(ngModel)]="selectedPlan" required [disabled]="savingLead">
+                  <option [ngValue]="null" disabled>Select Premium or Pro Premium</option>
+                  <option *ngFor="let option of plans" [ngValue]="option.id">{{ option.name }} · ₹{{ option.price }}</option>
+                </select>
+                <label for="lead-name">Your name *</label><input id="lead-name" name="name" type="text" required autocomplete="name" [(ngModel)]="leadName" placeholder="What should we call you?" />
+                <div class="custom-field" *ngFor="let field of activePlan?.fields"><label [for]="'custom-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}</label><input [id]="'custom-' + field.key" [name]="'custom-' + field.key" [type]="field.type" [required]="field.required" [(ngModel)]="customAnswers[field.key]" [placeholder]="'Enter ' + field.label.toLowerCase()" /></div>
+              </ng-container>
+              <button *ngIf="!existingEnrollment?.paymentDone && !existingEnrollment?.paymentScreenshotPath" class="submit-lead" type="submit" [disabled]="savingLead || !selectedPlan">{{ savingLead ? 'Loading QR...' : 'Show payment QR · ₹' + planPrice }}</button>
+            </ng-container>
+            <p class="form-error" role="alert" *ngIf="formError && !paymentOpen">{{ formError }}</p>
           </form>
+          <section class="checkout-panel" *ngIf="paymentOpen" aria-label="UPI payment">
+            <button type="button" class="checkout-back" (click)="backToContact()" [disabled]="savingLead">← Edit contact details</button>
+            <div class="checkout-total"><span>{{ activePlan?.name }}</span><strong>₹{{ planPrice }}</strong></div>
+            <div class="checkout-qr">
+              <img [src]="paymentQr" alt="Scan this UPI QR code to pay the selected plan amount" />
+              <strong>{{ paymentSettings.payeeName }}</strong><span>{{ paymentSettings.upiId }}</span>
+            </div>
+            <p class="checkout-help">Scan using your UPI app, or open the app on this phone.</p>
+            <button type="button" class="upi-open" (click)="openUpiApp()" [disabled]="savingLead"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Open UPI app</button>
+            
+            <label class="receipt-upload" for="payment-receipt">
+              <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+              <span><strong>{{ paymentScreenshot ? paymentScreenshot.name : 'Upload payment screenshot *' }}</strong><small>JPG, PNG or WebP · up to 5 MB</small></span>
+            </label>
+            <input class="receipt-file-input" id="payment-receipt" type="file" accept="image/png,image/jpeg,image/webp" (change)="selectPaymentScreenshot($event)" [disabled]="savingLead" />
+            <img *ngIf="paymentPreview" class="receipt-preview" [src]="paymentPreview" alt="Selected payment screenshot" />
+            <p class="form-error" role="alert" *ngIf="formError">{{ formError }}</p>
+            <button class="submit-lead" type="button" (click)="submitEnrollment()" [disabled]="savingLead || !paymentScreenshot">{{ savingLead ? 'Submitting payment proof...' : 'Submit payment proof' }}</button>
+            <small class="checkout-note">Your request will remain pending until the admin verifies the payment.</small>
+          </section>
         </div>
       </section>
-      <section class="enroll-success" *ngIf="enrollmentSent" role="status"><span>✦</span><div><strong>Thanks, {{ leadName }}.</strong><p>Your plan request is saved. We’ll be in touch soon.</p></div><button type="button" (click)="enrollmentSent = false">Close</button></section>
+      <section class="enroll-success" *ngIf="enrollmentSent" role="status"><span>✦</span><div><strong>Thanks, {{ leadName }}.</strong><p>Your payment proof is submitted. We will verify it and unlock your plan.</p></div><button type="button" (click)="enrollmentSent = false">Close</button></section>
 
       <footer class="site-footer"><a class="brand" routerLink="/"><span class="brand-mark" aria-hidden="true">Q</span><span>quicks-surprise</span></a><span>Thoughtful surprises, made personal.</span><div><a routerLink="/admin/login">Admin</a><a routerLink="/start-surprise">Start creating</a></div></footer>
     </main>
@@ -203,6 +240,39 @@ type PlanId = 'premium' | 'pro-premium';
     .enroll-card h2 { margin:12px 0 6px; color:#362a35; font-family:Georgia,serif; font-size:2rem; font-weight:500; letter-spacing:-.04em; }.enroll-summary { margin:0 0 19px; color:#946780; font-size:.8rem; font-weight:700; }
     .enroll-card label { display:block; margin:12px 0 6px; color:#584653; font-size:.76rem; font-weight:700; }.enroll-card input { box-sizing:border-box; width:100%; min-height:43px; padding:10px 12px; border:1px solid #e8dfe6; border-radius:9px; background:#fff; color:#30232e; font:inherit; font-size:.86rem; }.enroll-card input:focus { outline:2px solid #b98aa7; outline-offset:1px; }.enroll-card input.invalid { border-color:#c7516f; background:#fff9fa; }.field-error { display:block; margin-top:5px; color:#a1284c; font-size:.7rem; line-height:1.4; }
     .contact-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }.submit-lead { width:100%; min-height:45px; margin-top:19px; border:0; border-radius:10px; background:#79546f; color:white; font-weight:750; cursor:pointer; }.submit-lead:disabled { opacity:.6; cursor:wait; }.enroll-card form small { display:block; margin-top:10px; color:#948894; font-size:.68rem; line-height:1.5; text-align:center; }.form-error { color:#a1284c; font-size:.78rem; }
+
+    .checkout-panel { display:grid; gap:12px; }
+    .existing-payment-button { display:flex; align-items:center; justify-content:center; gap:8px; margin:13px auto 0; padding:12px 18px; min-height:44px; border:1px solid #d4b8cb; border-radius:12px; background:#fff; color:#79546f; font:inherit; font-size:.83rem; font-weight:750; cursor:pointer; }
+    .enroll-card select { width:100%; min-height:44px; padding:10px 12px; border:1px solid #e8dfe6; border-radius:9px; background:#fff; color:#30232e; font:inherit; font-size:.9rem; }
+    .enroll-card input[readonly] { background:#f8f4f7; color:#695863; }
+    .enroll-card form .checkout-back { margin:12px 0 0; }
+    .saved-plan-card { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:10px; margin-top:14px; padding:13px; border:1px solid #d7e5da; border-radius:12px; background:#f0f9f2; color:#386549; }
+    .saved-plan-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:#dcefe0; color:#386549; }
+    .enroll-card form .saved-plan-card small { text-align:left; color:#567866; margin:0 0 3px; }
+    .saved-plan-card span { min-width:0; }
+    .saved-plan-card strong { font-size:.9rem; }
+    .payment-state { margin-top:12px; padding:13px; border-radius:10px; background:#fff4df; color:#815d33; font-size:.8rem; line-height:1.5; }
+    .payment-state a { color:#79546f; font-weight:700; }
+    .checkout-panel { margin-top:16px; }
+    .checkout-back { justify-self:start; padding:0; border:0; background:none; color:#79546f; font:inherit; font-size:.78rem; cursor:pointer; }
+    .checkout-total { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:13px; background:#f6edf3; color:#79546f; font-size:.85rem; }
+    .checkout-total strong { font-size:1.55rem; color:#55364d; }
+    .checkout-qr { display:grid; justify-items:center; gap:5px; padding:14px; background:#fff; border:1px solid #e8dfe6; border-radius:16px; }
+    .checkout-qr img { width:min(100%,235px); height:auto; aspect-ratio:1; }
+    .checkout-qr strong { font-size:.9rem; color:#443342; }
+    .checkout-qr span { font-size:.76rem; color:#87727f; overflow-wrap:anywhere; }
+    .checkout-help,.checkout-note { margin:0; font-size:.75rem; line-height:1.45; color:#817681; text-align:center; }
+    .upi-open { display:flex; justify-content:center; align-items:center; gap:8px; min-height:42px; width:100%; border:1px solid #d9c4d4; border-radius:10px; background:#fff; color:#79546f; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; }
+    .checkout-contact { display:flex; flex-wrap:wrap; gap:5px 13px; justify-content:center; font-size:.75rem; color:#817681; overflow-wrap:anywhere; }
+    .enroll-card .receipt-upload { display:flex; align-items:center; gap:12px; padding:14px; margin:0; border:1px dashed #c099b4; border-radius:12px; background:#fcf6fa; cursor:pointer; }
+    .receipt-upload i { font-size:1.35rem; color:#9a6682; }
+    .receipt-upload span { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+    .receipt-upload small { color:#817681; font-size:.68rem; font-weight:400; }
+    .enroll-card .receipt-file-input { position:absolute; width:1px; height:1px; min-height:0; padding:0; opacity:0; }
+    .receipt-upload:has(+input:focus-visible) { outline:2px solid #b98aa7; outline-offset:2px; }
+    .receipt-preview { max-width:100%; max-height:160px; object-fit:contain; border:1px solid #e8dfe6; border-radius:10px; justify-self:center; }
+    .checkout-panel .submit-lead { margin:0; }
+    .checkout-panel .form-error { margin:0; }
     .enroll-success { position:fixed; z-index:12; right:22px; bottom:22px; display:flex; align-items:center; gap:13px; max-width:440px; padding:17px 20px; border:1px solid #e8dce5; border-radius:14px; background:white; box-shadow:0 15px 45px #39223820; animation:rise-in .3s ease both; }.enroll-success>span { color:#a45d82; font-size:1.5rem; }.enroll-success strong { color:#443342; font-family:Georgia,serif; }.enroll-success p { margin:4px 0 0; color:#7e727e; font-size:.76rem; }.enroll-success button { margin-left:8px; border:0; background:transparent; color:#8f5e7d; font-size:.74rem; cursor:pointer; }
     .site-footer { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:22px max(24px,calc((100% - 1160px)/2)); border-top:1px solid #eee7ec; background:#fff; }.site-footer>span { color:#938792; font-family:Georgia,serif; font-size:.78rem; }.site-footer div { display:flex; gap:18px; }
     @keyframes rise-in { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
@@ -230,8 +300,11 @@ type PlanId = 'premium' | 'pro-premium';
     @media(prefers-reduced-motion:reduce) { *,*:before,*:after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
   `]
 })
-export class LandingComponent implements OnInit {
+export class LandingComponent implements OnInit, OnDestroy {
   selectedPlan: PlanId | null = null;
+  enrollmentOpen = false;
+  contactChecked = false;
+  existingEnrollment: EnrollmentLead | null = null;
   leadName = '';
   leadEmail = '';
   leadPhone = '';
@@ -240,6 +313,12 @@ export class LandingComponent implements OnInit {
   savingLead = false;
   formError = '';
   enrollmentSent = false;
+  paymentOpen = false;
+  paymentSettings: PaymentSettings = { upiId: '', payeeName: '' };
+  paymentQr = '';
+  paymentUri = '';
+  paymentScreenshot: File | null = null;
+  paymentPreview = '';
   plans: PlanConfig[] = DEFAULT_PLANS.map(plan => structuredClone(plan));
   customAnswers: Record<string, string> = {};
   readonly stepsCount = STEP_REGISTRY.length;
@@ -249,16 +328,20 @@ export class LandingComponent implements OnInit {
   ngOnInit(): void { void this.projectService.getPlans().then(plans => this.plans = plans).catch(() => undefined); }
   plan(id: PlanId): PlanConfig { return this.plans.find(item => item.id === id) || DEFAULT_PLANS.find(item => item.id === id)!; }
   get activePlan(): PlanConfig | null { return this.selectedPlan ? this.plan(this.selectedPlan) : null; }
-  get planPrice(): number { return this.activePlan?.price ?? 0; }
+  get planPrice(): number { return this.existingEnrollment?.price ?? this.activePlan?.price ?? 0; }
 
-  choosePlan(plan: PlanId): void {
+  choosePlan(plan: PlanId | null): void {
+    this.resetPayment();
+    this.enrollmentOpen = true;
+    this.contactChecked = false;
+    this.existingEnrollment = null;
     this.selectedPlan = plan;
     this.customAnswers = {};
     this.formError = '';
     this.emailError = '';
     this.phoneError = '';
     this.enrollmentSent = false;
-    setTimeout(() => document.getElementById('lead-name')?.focus(), 0);
+    setTimeout(() => document.getElementById('lead-email')?.focus(), 0);
   }
 
   validateEmailField(): boolean {
@@ -278,30 +361,140 @@ export class LandingComponent implements OnInit {
     return !this.phoneError;
   }
 
-  async submitEnrollment(): Promise<void> {
-    if (!this.selectedPlan || this.savingLead) return;
-    this.savingLead = true;
+  async checkPaymentContact(): Promise<void> {
+    if (this.savingLead) return;
     this.formError = '';
     const emailValid = this.validateEmailField();
     const phoneValid = this.validatePhoneField();
-    if (!this.leadName.trim()) this.formError = 'Enter your name.';
-    if (!emailValid || !phoneValid || this.formError) {
-      this.savingLead = false;
-      return;
-    }
+    if (!emailValid || !phoneValid) return;
+
+    this.savingLead = true;
     try {
-      await this.projectService.createEnrollment({
-        name: this.leadName.trim(),
-        email: this.leadEmail.trim(),
-        phone: this.leadPhone.trim(),
-        plan: this.selectedPlan,
-        price: this.planPrice,
-        customFields: this.customAnswers
+      this.existingEnrollment = await this.projectService.findEnrollmentForPayment(this.leadEmail, this.leadPhone);
+      this.contactChecked = true;
+      if (this.existingEnrollment) {
+        this.selectedPlan = this.existingEnrollment.plan;
+        this.leadName = this.existingEnrollment.name;
+      }
+    } catch (error) {
+      this.formError = error instanceof Error ? error.message : 'Could not check your plan.';
+    } finally {
+      this.savingLead = false;
+    }
+    if (this.existingEnrollment && !this.existingEnrollment.paymentDone && !this.existingEnrollment.paymentScreenshotPath) {
+      await this.openPayment();
+    }
+  }
+
+  async openPayment(): Promise<void> {
+    if (!this.selectedPlan || !this.contactChecked || this.paymentOpen || this.savingLead || this.existingEnrollment?.paymentDone || this.existingEnrollment?.paymentScreenshotPath) return;
+    this.formError = '';
+    if (!this.leadName.trim()) this.formError = 'Enter your name.';
+    if (!this.existingEnrollment) {
+      const missingField = this.activePlan?.fields.find(field => field.required && !this.customAnswers[field.key]?.trim());
+      if (missingField) this.formError = 'Enter ' + missingField.label + '.';
+    }
+    if (this.formError) return;
+    this.savingLead = true;
+    try {
+      this.paymentSettings = await this.projectService.getPaymentSettings();
+      if (!this.paymentSettings.upiId || !this.paymentSettings.payeeName) throw new Error('Online payment is not configured yet. Please contact the admin.');
+      const params = new URLSearchParams({
+        pa: this.paymentSettings.upiId,
+        pn: this.paymentSettings.payeeName,
+        am: this.planPrice.toFixed(2),
+        cu: 'INR',
+        tn: 'Quicks Surprise ' + this.activePlan?.name
       });
+      this.paymentUri = 'upi://pay?' + params.toString().replace(/\+/g, '%20');
+      this.paymentQr = await QRCode.toDataURL(this.paymentUri, { width: 280, margin: 2, errorCorrectionLevel: 'M' });
+      this.paymentOpen = true;
+    } catch (error) {
+      this.formError = error instanceof Error ? error.message : 'Could not open payment.';
+    } finally {
+      this.savingLead = false;
+    }
+  }
+
+  openUpiApp(): void {
+    if (this.paymentUri) window.location.href = this.paymentUri;
+  }
+
+  selectPaymentScreenshot(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.formError = '';
+    try {
+      validatePaymentScreenshot(file);
+      this.clearPaymentScreenshot();
+      this.paymentScreenshot = file;
+      this.paymentPreview = URL.createObjectURL(file);
+    } catch (error) {
+      input.value = '';
+      this.clearPaymentScreenshot();
+      this.formError = error instanceof Error ? error.message : 'Invalid payment screenshot.';
+    }
+  }
+
+  private clearPaymentScreenshot(): void {
+    if (this.paymentPreview) URL.revokeObjectURL(this.paymentPreview);
+    this.paymentScreenshot = null;
+    this.paymentPreview = '';
+  }
+
+  private resetPayment(): void {
+    this.paymentOpen = false;
+    this.paymentQr = '';
+    this.paymentUri = '';
+    this.clearPaymentScreenshot();
+  }
+
+  backToContact(): void {
+    if (this.savingLead) return;
+    this.resetPayment();
+    this.contactChecked = false;
+    this.existingEnrollment = null;
+    this.formError = '';
+  }
+
+  closeEnrollment(): void {
+    if (this.savingLead) return;
+    this.resetPayment();
+    this.enrollmentOpen = false;
+    this.contactChecked = false;
+    this.existingEnrollment = null;
+    this.selectedPlan = null;
+  }
+
+  ngOnDestroy(): void { this.clearPaymentScreenshot(); }
+
+  async submitEnrollment(): Promise<void> {
+    if (!this.selectedPlan || !this.paymentOpen || !this.paymentScreenshot || this.savingLead) return;
+    this.savingLead = true;
+    this.formError = '';
+    try {
+      if (this.existingEnrollment) {
+        await this.projectService.submitExistingPaymentScreenshot(this.leadEmail, this.leadPhone, this.existingEnrollment.id, this.paymentScreenshot);
+      } else {
+        await this.projectService.createEnrollment({
+          name: this.leadName.trim(),
+          email: this.leadEmail.trim(),
+          phone: this.leadPhone.trim(),
+          plan: this.selectedPlan,
+          price: this.planPrice,
+          customFields: this.customAnswers,
+          paymentDone: false
+        }, this.paymentScreenshot);
+      }
+      this.resetPayment();
+      this.enrollmentOpen = false;
+      this.contactChecked = false;
+      this.existingEnrollment = null;
       this.selectedPlan = null;
       this.enrollmentSent = true;
     } catch (error) {
-      this.formError = error instanceof Error ? error.message : 'Could not send your request. Please try again.';
+      this.formError = error instanceof Error ? error.message : 'Could not submit your payment proof. Please try again.';
     } finally {
       this.savingLead = false;
     }
