@@ -2,8 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EnrollmentLead, PlanConfig, STEP_REGISTRY, SurpriseRtdbService } from '../services/birthday-project.service';
+import { EnrollmentLead, PlanConfig, STEP_REGISTRY, SurpriseRtdbService, getPlanStepLimit } from '../services/birthday-project.service';
 import { AdminAuthService } from '../services/admin-auth.service';
+import { FormsAccessService } from '../forms/forms.guard';
 
 @Component({
   selector: 'app-start-surprise',
@@ -27,17 +28,33 @@ import { AdminAuthService } from '../services/admin-auth.service';
           <div class="admin-plan-panel">
             <span class="section-kicker">01 · CHOOSE A PLAN</span>
             <div class="field plan-select"><label for="adminPlan">Plan for this surprise</label><select id="adminPlan" name="adminPlan" [(ngModel)]="adminPlanId" (ngModelChange)="onAdminPlanChange()"><option *ngFor="let plan of adminPlans" [value]="plan.id">{{ plan.name }} · ₹{{ plan.price }} · {{ plan.duration }}</option></select><span class="select-chevron" aria-hidden="true">⌄</span></div>
-            <div class="plan-summary" *ngIf="activeAdminPlan"><span class="plan-summary-icon"><i class="fa-solid fa-gem" aria-hidden="true"></i></span><div><strong>{{ activeAdminPlan.name }}</strong><p>{{ activeAdminPlan.description }}</p><span class="limit-chip">Up to {{ activeAdminPlan.maxSteps }} steps</span><span class="limit-chip">{{ activeAdminPlan.duration }}</span></div></div>
+            <div class="plan-summary" *ngIf="activeAdminPlan"><span class="plan-summary-icon"><i class="fa-solid fa-gem" aria-hidden="true"></i></span><div><strong>{{ activeAdminPlan.name }}</strong><p>{{ activeAdminPlan.description }}</p><span class="limit-chip">{{ isPremiumPlan ? selectionLimit + ' selectable steps + vault' : 'All ' + stepLimit + ' steps' }}</span><span class="limit-chip">{{ activeAdminPlan.duration }}</span></div></div>
           </div>
-          <div class="admin-steps-heading"><div><span class="section-kicker">02 · BUILD THE EXPERIENCE</span><h2>Choose surprise steps</h2><p>Step 1 is included. Add up to {{ stepLimit }} steps for this plan.</p></div><span class="selection-count">{{ selectedStepIds.length }}<small>/ {{ stepLimit }}</small></span></div>
+          <div class="admin-steps-heading"><div><span class="section-kicker">02 · BUILD THE EXPERIENCE</span><h2>Choose surprise steps</h2><p>{{ isPremiumPlan ? 'Step 1 is included. Choose up to ' + selectionLimit + ' additional steps.' : 'All ' + stepLimit + ' steps are included.' }}</p></div><span class="selection-count">{{ selectionCount }}<small>/ {{ selectionLimit }}</small></span></div>
           <div class="step-picker"><label class="step-option" *ngFor="let step of availableSteps"><input type="checkbox" [checked]="selectedStepIds.includes(step.id)" [disabled]="step.id === 'step1' || (!selectedStepIds.includes(step.id) && selectedStepIds.length >= stepLimit)" (change)="toggleStep(step.id, $any($event.target).checked)"/><span class="step-icon">{{ step.icon }}</span><span class="step-copy"><strong>{{ step.label }}</strong><small>{{ step.title }}{{ step.id === 'step1' ? ' · included' : '' }}</small></span><span class="step-check" aria-hidden="true">✓</span></label></div>
           <div class="admin-contact-fields">
             <div class="field"><label for="adminContactName">Customer name</label><input id="adminContactName" name="adminContactName" type="text" required [(ngModel)]="contactName" placeholder="Name of the person who ordered" /></div>
             <div class="field"><label for="adminContactPhone">Phone number</label><input id="adminContactPhone" name="adminContactPhone" type="tel" required minlength="7" maxlength="20" pattern="[0-9+() -]{7,20}" [(ngModel)]="contactPhone" placeholder="Customer phone number" /></div>
           </div>
           <div class="field"><label for="adminContactEmail">Customer email</label><input id="adminContactEmail" name="adminContactEmail" type="email" required [(ngModel)]="contactEmail" placeholder="Customer email for plan access" /></div>
-          <div class="field payment-field"><label for="manualPaymentStatus">Payment status</label><select id="manualPaymentStatus" name="manualPaymentStatus" [(ngModel)]="manualPaymentDone"><option [ngValue]="false">Awaiting payment</option><option [ngValue]="true">Payment received</option></select></div>
-          <div class="field"><label for="adminRecipientName">Recipient name</label><input id="adminRecipientName" name="adminRecipientName" type="text" required [(ngModel)]="name" placeholder="Name shown in the surprise" /></div>
+          <fieldset class="field payment-field">
+            <legend>Payment status</legend>
+            <div class="payment-options">
+              <label class="payment-option pending" [class.selected]="!manualPaymentDone">
+                <input type="radio" name="manualPaymentStatus" [value]="false" [(ngModel)]="manualPaymentDone" />
+                <span class="payment-status-icon" aria-hidden="true"><i class="fa-solid fa-clock"></i></span>
+                <span class="payment-status-label">Awaiting payment</span>
+                <span class="payment-status-check" aria-hidden="true"></span>
+              </label>
+              <label class="payment-option received" [class.selected]="manualPaymentDone">
+                <input type="radio" name="manualPaymentStatus" [value]="true" [(ngModel)]="manualPaymentDone" />
+                <span class="payment-status-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                <span class="payment-status-label">Payment received</span>
+                <span class="payment-status-check" aria-hidden="true"></span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="field"><label for="adminRecipientName">Who is this surprise for?</label><input id="adminRecipientName" name="adminRecipientName" type="text" required [(ngModel)]="name" placeholder="Enter their name" /></div>
           <p class="admin-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> The selected plan and steps are saved with this project.</p>
         </ng-container>
 
@@ -52,19 +69,20 @@ import { AdminAuthService } from '../services/admin-auth.service';
         </ng-container>
 
         <ng-container *ngIf="enrollment && !existingProject">
-          <div class="plan-badge">{{ activePlan?.name }} · ₹{{ enrollment.price }} · {{ activePlan?.duration }} <span>Up to {{ activePlan?.maxSteps }} steps</span></div>
+          <div class="plan-badge">{{ activePlan?.name }} · ₹{{ enrollment.price }} · {{ activePlan?.duration }} <span>{{ isPremiumPlan ? selectionLimit + ' selectable steps + vault' : 'All ' + stepLimit + ' steps' }}</span></div>
           <div class="step-picker"><label class="step-option" *ngFor="let step of availableSteps"><input type="checkbox" [checked]="selectedStepIds.includes(step.id)" [disabled]="step.id === 'step1' || (!selectedStepIds.includes(step.id) && selectedStepIds.length >= stepLimit)" (change)="toggleStep(step.id, $any($event.target).checked)"/><span>{{ step.icon }} {{ step.label }}</span><small>{{ step.title }}{{ step.id === 'step1' ? ' · included' : '' }}</small></label></div>
-          <p class="step-count">{{ selectedStepIds.length }} of {{ stepLimit }} steps selected</p>
+          <p class="step-count">{{ selectionCount }} of {{ selectionLimit }} {{ isPremiumPlan ? 'additional steps' : 'steps' }} selected</p>
 
         <div class="field">
-          <label for="gfName">Girlfriend’s Name</label>
+          <label for="recipientName">Who is this surprise for?</label>
           <input
-            id="gfName"
+            id="recipientName"
             name="name"
             type="text"
             required
             [(ngModel)]="name"
-            placeholder="Enter name" />
+            placeholder="Enter their name" />
+          
         </div>
 
         </ng-container>
@@ -267,6 +285,30 @@ import { AdminAuthService } from '../services/admin-auth.service';
     @keyframes balloon-float { 0%,100% { translate:0 0; rotate:-3deg; } 50% { translate:0 -13px; rotate:3deg; } }
     @keyframes gift-bob { 0%,100% { translate:0 0; } 50% { translate:0 -6px; } }
     @keyframes confetti-drift { 0%,100% { translate:0 0; rotate:0deg; } 50% { translate:9px -12px; rotate:24deg; } }
+
+    .payment-field { border:0; padding:0; min-width:0; margin-inline:0; }
+    .payment-field legend { padding:0; margin-bottom:9px; font-size:.82rem; font-weight:700; color:#7a2236; }
+    .payment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .payment-option {
+      --status-color:#9a641c;
+      --status-soft:#fff5df;
+      position:relative; display:grid; grid-template-columns:38px minmax(0,1fr) 19px; align-items:center;
+      gap:9px; min-height:66px; margin:0; padding:11px; border:1px solid #e6dce4;
+      border-radius:13px; background:#fff; color:#6b5967; cursor:pointer;
+      transition:background .2s,border-color .2s,box-shadow .2s,transform .2s;
+    }
+    .payment-option.received { --status-color:#24734a; --status-soft:#eaf8ef; }
+    .payment-option.selected { border-color:var(--status-color); background:var(--status-soft); color:var(--status-color); box-shadow:0 4px 12px #3020300c; }
+    .payment-option:hover { transform:translateY(-1px); border-color:var(--status-color); }
+    .payment-option input { position:absolute; inset:0; opacity:0; width:100%; height:100%; min-height:0; margin:0; padding:0; cursor:pointer; }
+    .payment-option:focus-within { outline:3px solid #b76d9366; outline-offset:3px; }
+    .payment-status-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:11px; background:var(--status-soft); color:var(--status-color); font-size:1.1rem; }
+    .payment-option.selected .payment-status-icon { background:var(--status-color); color:#fff; }
+    .payment-status-label { font-size:.83rem; font-weight:750; line-height:1.35; }
+    .payment-status-check { display:grid; place-items:center; width:19px; height:19px; border:1px solid #d8cbd5; border-radius:50%; background:#fff; }
+    .payment-option.selected .payment-status-check { border-color:var(--status-color); }
+    .payment-option.selected .payment-status-check::after { content:''; width:9px; height:9px; border-radius:50%; background:var(--status-color); }
+    @media(max-width:480px) { .payment-options { grid-template-columns:1fr; } .payment-option { min-height:60px; } }
     @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
   `]
 })
@@ -291,21 +333,29 @@ export class StartSurpriseComponent implements OnInit {
   adminPlans: PlanConfig[] = [];
   adminPlanId: PlanConfig['id'] = 'premium';
   get activeAdminPlan(): PlanConfig | null { return this.adminPlans.find(plan => plan.id === this.adminPlanId) || null; }
-  get stepLimit(): number {
-    const plan = this.isAdminMode ? this.activeAdminPlan : this.activePlan;
-    if (plan?.id === 'pro-premium') return this.availableSteps.length;
-    const limit = plan?.maxSteps;
-    return Math.max(1, Math.min(this.availableSteps.length, Number(limit) || 1));
+  get selectedPlan(): PlanConfig | null {
+    return this.isAdminMode ? this.activeAdminPlan : this.activePlan;
   }
 
+  get stepLimit(): number {
+    return getPlanStepLimit(this.selectedPlan);
+  }
+
+  get isPremiumPlan(): boolean { return this.selectedPlan?.id === 'premium'; }
+  get selectionLimit(): number { return this.isPremiumPlan ? this.stepLimit - 1 : this.stepLimit; }
+  get selectionCount(): number {
+    return this.isPremiumPlan ? this.selectedStepIds.filter(id => id !== 'step1').length : this.selectedStepIds.length;
+  }
   constructor(
     private rtdbService: SurpriseRtdbService,
     private authService: AdminAuthService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private formsAccess: FormsAccessService
   ) {}
 
   async ngOnInit(): Promise<void> {
+    this.formsAccess.clear();
     if (this.route.snapshot.queryParamMap.get('returnTo') !== 'admin') return;
     this.adminChecked = true;
     if (await this.authService.isSignedIn()) {
@@ -346,10 +396,12 @@ export class StartSurpriseComponent implements OnInit {
 
   async continueExisting(): Promise<void> {
     if (!this.existingProject || !this.enrollment) return;
+    this.formsAccess.grant(this.existingProject.uniqueId);
     await this.router.navigate(['/forms', this.existingProject.uniqueId]);
   }
 
   useAnotherEmail(): void {
+    this.formsAccess.clear();
     this.enrollment = null;
     this.activePlan = null;
     this.existingProject = null;
@@ -359,6 +411,7 @@ export class StartSurpriseComponent implements OnInit {
   }
 
   async onStart(): Promise<void> {
+    if (this.saving) return;
     if (!this.name.trim()) {
       this.errorMsg = 'Please enter the recipient name.';
       return;
@@ -398,6 +451,7 @@ export class StartSurpriseComponent implements OnInit {
         return;
       }
       if (!this.enrollment || !this.selectedStepIds.includes('step1')) throw new Error('Check a paid plan and keep Step 1 selected.');
+      if (this.selectedStepIds.length > this.stepLimit) throw new Error('Select steps within your plan limit.');
       const project = await this.rtdbService.createProject(this.name, 0, {
         selectedStepIds: this.selectedStepIds,
         planId: this.enrollment.plan,
@@ -409,6 +463,7 @@ export class StartSurpriseComponent implements OnInit {
       if (this.route.snapshot.queryParamMap.get('returnTo') === 'admin') {
         await this.router.navigate(['/admin']);
       } else {
+        this.formsAccess.grant(project.uniqueId);
         await this.router.navigate(['/forms', project.uniqueId]);
       }
     } catch (e: any) {

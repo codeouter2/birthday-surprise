@@ -74,7 +74,7 @@ type PlanId = 'premium' | 'pro-premium';
           <article class="plan-card">
             <span class="plan-label">A lovely beginning</span><h3>{{ plan('premium').name }}</h3><p class="plan-description">{{ plan('premium').description }}</p>
             <div class="price"><span>₹</span>{{ plan('premium').price }} <small>{{ plan('premium').duration }}</small></div>
-            <div class="plan-rule"></div><ul><li>Choose up to {{ plan('premium').maxSteps }} surprise steps</li><li>Personalize words and details</li><li>{{ plan('premium').duration }} access</li></ul>
+            <div class="plan-rule"></div><ul><li>Choose up to {{ plan('premium').maxSteps }} surprise steps plus the included vault</li><li>Personalize words and details</li><li>{{ plan('premium').duration }} access</li></ul>
             <button type="button" class="plan-button secondary" (click)="choosePlan('premium')">Choose {{ plan('premium').name }} <span>→</span></button>
           </article>
           <article class="plan-card featured">

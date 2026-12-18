@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminAuthService } from '../services/admin-auth.service';
-import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTRY, SurpriseProject, SurpriseRtdbService } from '../services/birthday-project.service';
+import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTRY, SurpriseProject, SurpriseRtdbService, getEnrollmentPlanAmount, getEnrollmentAddOnRevenue, getEnrollmentTotalPaid, isValidPlanReceivedAmount, getPlanStepLimit } from '../services/birthday-project.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -13,7 +13,7 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
   template: `
     <main class="dashboard">
       <header class="topbar">
-        <div><span class="eyebrow">SURPRISE STUDIO</span><h1>Launch surprises</h1></div>
+        <div class="admin-brand"><span class="admin-mark" aria-hidden="true"><i class="fa-solid fa-gift"></i></span><div><span class="eyebrow">QUICKS-SURPRISE</span><h1>Admin dashboard</h1></div></div>
         <div class="header-actions">
           <button type="button" class="new-surprise" (click)="createSurprise()"><i class="fa-solid fa-plus" aria-hidden="true"></i> Manual Setup Surprise</button>
           <button type="button" class="signout" (click)="logout()">Sign out</button>
@@ -25,7 +25,7 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <div class="kpi-grid">
           <article class="kpi-card"><span class="kpi-icon rose"><i class="fa-solid fa-gift" aria-hidden="true"></i></span><span class="kpi-label">Surprises created</span><strong>{{ projects.length }}</strong><small>All saved surprise projects</small></article>
           <article class="kpi-card"><span class="kpi-icon lilac"><i class="fa-solid fa-users" aria-hidden="true"></i></span><span class="kpi-label">Plan requests</span><strong>{{ enrollments.length }}</strong><small>{{ paidEnrollments }} payment-approved</small></article>
-          <article class="kpi-card"><span class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i></span><span class="kpi-label">Payments approved</span><strong>₹{{ paidRevenue }}</strong><small>Marked paid in the admin dashboard</small></article>
+          <article class="kpi-card"><span class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i></span><span class="kpi-label">Payments collected</span><strong>₹{{ paidRevenue | number:'1.0-2' }}</strong><small>Actual amounts received, including paid add-ons</small></article>
           <article class="kpi-card"><span class="kpi-icon amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span><span class="kpi-label">Awaiting payment</span><strong>{{ pendingPayments }}</strong><small>{{ paymentRate }}% of requests approved</small></article>
         </div>
         <div class="plan-breakdown">
@@ -36,6 +36,17 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
           </div>
         </div>
       </section>
+      <details class="dashboard-accordion name-requests-section">
+        <summary class="dashboard-summary"><span><small class="eyebrow">NAME CHANGE REQUESTS</small><strong>Recipient name approvals</strong></span><span class="accordion-meta"><span class="pending-count" [class.has-pending]="pendingNameRequests.length">{{ pendingNameRequests.length }} pending</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
+        <div class="accordion-body">
+          <p class="empty" *ngIf="!pendingNameRequests.length">No pending name change requests.</p>
+          <article class="project-card name-approval-card" *ngFor="let project of pendingNameRequests"><span class="approval-icon" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span>
+            <div class="project-info"><h2>{{ project.name }} → {{ project.recipientNameRequest?.requestedName }}</h2><p>ID {{ project.uniqueId }}</p></div>
+            <button type="button" class="name-edit-button approve-name" [disabled]="savingRecipientName" (click)="saveRecipientName(project, true)">Approve name change</button>
+          </article>
+        </div>
+      </details>
+      <p class="notice" *ngIf="recipientNameMessage" role="status">{{ recipientNameMessage }}</p>
       <details class="browse-panel dashboard-accordion" aria-label="Browse surprises">
         <summary class="browse-summary dashboard-summary"><span><small class="eyebrow">PROJECTS</small><strong>Surprise setups</strong></span><span class="browse-summary-meta accordion-meta">{{ projects.length }} surprises <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary>
         <div class="browse-content accordion-body">
@@ -56,6 +67,12 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
           <div class="project-avatar">{{ project.name.slice(0, 1).toUpperCase() }}</div>
           <div class="project-info">
             <h2>{{ project.name }}</h2>
+            <button type="button" class="name-edit-button edit-name-link" (click)="editRecipientName(project)"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit name</button>
+            <div class="name-edit-panel" *ngIf="editingRecipientId === project.uniqueId">
+              <input [(ngModel)]="recipientNameDraft" aria-label="New recipient name" placeholder="New recipient name" />
+              <button type="button" class="name-edit-button" [disabled]="savingRecipientName || !recipientNameDraft.trim()" (click)="saveRecipientName(project)">Save name</button>
+              <button type="button" class="name-edit-button" (click)="editingRecipientId = null">Cancel</button>
+            </div>
             <p><span *ngIf="project.age">Age {{ project.age }} · </span><span *ngIf="project.planId">{{ planFor(project.planId).name }} · </span>ID {{ project.uniqueId }}</p>
             <div class="project-contact-detail"><span class="contact-label">Email</span><span class="contact-value">{{ projectEmail(project) || 'Not provided' }}</span><span class="contact-label">Phone</span><span class="contact-value">{{ projectPhone(project) || 'Not provided' }}</span></div>
             <small class="project-source-detail" *ngIf="project.isManual && project.planId">Manual setup · {{ planFor(project.planId).name }} · ₹{{ planFor(project.planId).price }}</small>
@@ -81,12 +98,29 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <div class="accordion-body">
         <div class="leads-heading"><span class="lead-count">Showing {{ filteredEnrollments.length ? (leadPage - 1) * leadPageSize + 1 : 0 }}–{{ leadRangeEnd }} of {{ filteredEnrollments.length }}</span><div class="lead-tools"><input type="search" [(ngModel)]="leadSearch" (ngModelChange)="onLeadFilterChange()" placeholder="Search name, email, phone" aria-label="Search plan requests"/><select [(ngModel)]="leadSourceFilter" (ngModelChange)="onLeadFilterChange()" aria-label="Filter request type"><option value="all">All requests</option><option value="website">Website requests</option><option value="manual">Manual requests</option><option value="addons">Step add-ons</option></select><select [(ngModel)]="leadPlanFilter" (ngModelChange)="onLeadFilterChange()" aria-label="Filter plan"><option value="all">All plans</option><option *ngFor="let plan of plans" [value]="plan.id">{{ plan.name }}</option></select><select [(ngModel)]="leadPaymentFilter" (ngModelChange)="onLeadFilterChange()" aria-label="Filter payment status"><option value="all">All payments</option><option value="paid">Paid</option><option value="pending">Pending</option></select></div></div>
         <p class="step-addon-message" [class.error]="stepAddonError" *ngIf="stepAddonMessage" role="status">{{ stepAddonMessage }}</p>
+        <p class="step-addon-message" [class.error]="paymentActionError" *ngIf="paymentActionMessage" role="status">{{ paymentActionMessage }}</p>
         <article class="lead-card" *ngFor="let lead of pagedEnrollments; let i = index" [style.animationDelay.ms]="i * 55">
           <div class="lead-avatar">{{ lead.name.slice(0, 1).toUpperCase() }}</div>
           <div class="lead-info"><h3>{{ lead.name }}</h3><p><a [href]="'mailto:' + lead.email">{{ lead.email }}</a><span>·</span><a [href]="'tel:' + lead.phone">{{ lead.phone }}</a></p></div>
-          <div class="lead-plan"><strong>{{ planFor(lead.plan).name }}</strong><span>₹{{ lead.price }} · {{ planFor(lead.plan).duration }}</span><small *ngFor="let answer of customFieldEntries(lead)">{{ answer[0] }}: {{ answer[1] }}</small><small class="lead-total" *ngIf="stepAddOnTotal(lead)">Total paid: ₹{{ totalPaid(lead) }}</small></div>
+          <div class="lead-plan"><strong>{{ planFor(lead.plan).name }}</strong><span>Plan price: ₹{{ lead.price | number:'1.0-2' }} · {{ planFor(lead.plan).duration }}</span><small *ngFor="let answer of customFieldEntries(lead)">{{ answer[0] }}: {{ answer[1] }}</small><small class="lead-total" *ngIf="lead.paymentDone || stepAddOnTotal(lead)">Total collected: ₹{{ totalPaid(lead) | number:'1.0-2' }}</small></div>
           <button *ngIf="stepAddOnEntries(lead).length" type="button" class="extra-steps-button" (click)="openStepAddOnDialog(lead)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Extra steps <span>{{ stepAddOnEntries(lead).length }}</span></button>
-                    <button type="button" class="payment-toggle" [class.paid]="lead.paymentDone" (click)="togglePayment(lead)">{{ lead.paymentDone ? 'Payment received' : 'Mark paid' }}</button>
+                    <div class="lead-payment-controls">
+            <label class="payment-amount-label" [for]="'received-' + lead.id">Amount received (₹)</label>
+            <div class="payment-amount-row">
+              <input [id]="'received-' + lead.id" type="number" min="0" step="0.01" inputmode="decimal"
+                [ngModel]="paymentAmountInput(lead)" (ngModelChange)="paymentDrafts[lead.id] = $event"
+                [disabled]="savingPayments.has(lead.id)" [attr.aria-label]="'Amount received from ' + lead.name" />
+              <button type="button" class="payment-amount-save" (click)="savePaymentAmount(lead)"
+                [disabled]="savingPayments.has(lead.id) || !isPaymentAmountValid(lead)">
+                {{ savingPayments.has(lead.id) ? 'Saving...' : 'Save' }}
+              </button>
+            </div>
+            <button type="button" class="payment-toggle" [class.paid]="lead.paymentDone"
+              [disabled]="savingPayments.has(lead.id)" [title]="lead.paymentDone ? 'Mark payment pending' : 'Approve payment'"
+              (click)="togglePayment(lead)">
+              {{ lead.paymentDone ? (planReceivedAmount(lead) === 0 ? 'Complimentary access' : 'Payment received') : 'Mark paid' }}
+            </button>
+          </div>
           <time>{{ lead.submittedAt | date:'mediumDate' }}</time>
         </article>
         <div class="empty" *ngIf="!loading && filteredEnrollments.length === 0">{{ enrollments.length ? 'No requests match these filters.' : 'No plan requests yet.' }}</div>
@@ -98,9 +132,9 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
         <div class="accordion-body">
         <div class="leads-heading"><span class="lead-count">Manage public plan details and enrollment fields</span><button type="button" class="new-surprise" (click)="savePlanSettings()" [disabled]="savingPlans">{{ savingPlans ? 'Saving…' : 'Save plans' }}</button></div>
         <details class="plan-accordion" *ngFor="let plan of plans">
-          <summary><span>{{ plan.name }}</span><small>₹{{ plan.price }} · {{ plan.duration }} · Up to {{ plan.maxSteps }} steps</small></summary>
+          <summary><span>{{ plan.name }}</span><small>₹{{ plan.price }} · {{ plan.duration }} · {{ plan.id === 'pro-premium' ? 'All ' + plan.maxSteps + ' steps' : plan.maxSteps + ' selectable steps + vault' }}</small></summary>
           <div class="plan-editor">
-            <div class="plan-fields"><label>Plan name<input [(ngModel)]="plan.name" /></label><label>Price (₹)<input type="number" min="0" [(ngModel)]="plan.price" /></label><label>Duration<input [(ngModel)]="plan.duration" /></label><label>Maximum steps<input type="number" min="1" [max]="maxAvailableSteps" [readOnly]="plan.id === 'pro-premium'" [(ngModel)]="plan.maxSteps" /></label><label class="wide">Description<input [(ngModel)]="plan.description" /></label></div>
+            <div class="plan-fields"><label>Plan name<input [(ngModel)]="plan.name" /></label><label>Price (₹)<input type="number" min="0" [(ngModel)]="plan.price" /></label><label>Duration<input [(ngModel)]="plan.duration" /></label><label>{{ plan.id === 'premium' ? 'Selectable steps (plus vault)' : 'Included steps' }}<input type="number" min="1" [max]="plan.id === 'pro-premium' ? maxAvailableSteps : maxAvailableSteps - 1" [readOnly]="plan.id === 'pro-premium'" [(ngModel)]="plan.maxSteps" /></label><label class="wide">Description<input [(ngModel)]="plan.description" /></label></div>
             <div class="custom-config"><strong>Extra enrollment fields</strong><div class="field-config" *ngFor="let field of plan.fields"><input [(ngModel)]="field.label" placeholder="Field label e.g. Relation"/><select [(ngModel)]="field.type"><option value="text">Text</option><option value="email">Email</option><option value="tel">Phone</option><option value="number">Number</option></select><label class="required-check"><input type="checkbox" [(ngModel)]="field.required"/> Required</label><button type="button" (click)="removeField(plan, field.key)">Remove</button></div><button type="button" class="add-field" (click)="addField(plan)">+ Add enrollment field</button></div>
           </div>
         </details>
@@ -113,13 +147,41 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
             <span class="addon-modal-kicker">STEP ADD-ON REQUEST</span>
             <h2 id="addon-dialog-title">Extra steps for {{ selectedAddOnLead.name }}</h2>
             <p class="addon-modal-email">{{ selectedAddOnLead.email }} · {{ planFor(selectedAddOnLead.plan).name }}</p>
-            <article class="addon-request-card" *ngFor="let addOn of stepAddOnEntries(selectedAddOnLead)">
-              <div class="addon-request-heading"><span><strong>{{ addOn.stepIds.length }} additional {{ addOn.stepIds.length === 1 ? 'step' : 'steps' }}</strong><small>₹50 per step</small></span><strong class="addon-request-price">₹{{ addOn.amount }}</strong></div>
+            <article class="addon-request-card" *ngFor="let addOn of stepAddOnEntries(selectedAddOnLead); trackBy: trackAddOnGroup">
+              <div class="addon-request-heading"><span><strong>{{ addOn.stepIds.length }} additional {{ addOn.stepIds.length === 1 ? 'step' : 'steps' }}</strong><small>₹50 per step</small></span><strong class="addon-request-price">Quoted ₹{{ addOn.amount | number:'1.0-2' }}</strong></div>
               <p class="addon-request-steps">{{ stepAddOnTitle(addOn) }}</p>
-              <div class="addon-request-footer"><span class="addon-status" [class.is-paid]="addOn.status === 'paid'">{{ addOn.status === 'paid' ? 'Payment received · steps unlocked' : 'Payment pending' }}</span><div class="addon-actions"><button *ngIf="addOn.status === 'pending'" type="button" (click)="markStepAddOnPaid(selectedAddOnLead, addOn)">Mark payment received · &#8377;{{ addOn.amount }}</button><button *ngIf="addOn.status === 'pending'" type="button" class="addon-secondary" (click)="cancelStepAddOn(selectedAddOnLead, addOn)">Cancel request &amp; release steps</button><button *ngIf="addOn.status === 'paid'" type="button" class="addon-secondary" (click)="undoStepAddOnPayment(selectedAddOnLead, addOn)">Undo payment &amp; return steps</button></div></div>
+              <div class="addon-payment-editor">
+                <label [for]="'addon-amount-' + addOn.id">Amount received for these steps (₹)</label>
+                <div class="payment-amount-row">
+                  <input [id]="'addon-amount-' + addOn.id" type="number" min="0" step="0.01" inputmode="decimal"
+                    [ngModel]="addOnPaymentAmount(selectedAddOnLead, addOn)"
+                    (ngModelChange)="addOnPaymentDrafts[addOnPaymentKey(selectedAddOnLead, addOn)] = $event"
+                    [disabled]="savingAddOnPayments.has(addOnPaymentKey(selectedAddOnLead, addOn))"
+                    aria-label="Amount received for extra steps" />
+                  <button type="button" class="payment-amount-save" (click)="markStepAddOnPaid(selectedAddOnLead, addOn)"
+                    [disabled]="savingAddOnPayments.has(addOnPaymentKey(selectedAddOnLead, addOn)) || !isAddOnPaymentAmountValid(selectedAddOnLead, addOn)">
+                    {{ savingAddOnPayments.has(addOnPaymentKey(selectedAddOnLead, addOn)) ? 'Saving...' : (addOn.status === 'paid' ? 'Save amount' : 'Save & unlock') }}
+                  </button>
+                </div>
+                <small *ngIf="addOn.status === 'paid'">Collected ₹{{ (addOn.receivedAmount ?? addOn.amount) | number:'1.0-2' }}</small>
+              </div>
+              <div class="addon-request-footer">
+                <span class="addon-status" [class.is-paid]="addOn.status === 'paid'">
+                  {{ addOn.status === 'paid' ? ((addOn.receivedAmount ?? addOn.amount) === 0 ? 'Complimentary access · steps unlocked' : 'Payment received · steps unlocked') : 'Payment pending' }}
+                </span>
+                <div class="addon-actions">
+                  <button *ngIf="addOn.status === 'pending'" type="button" class="addon-secondary"
+                    [disabled]="savingAddOnPayments.has(addOnPaymentKey(selectedAddOnLead, addOn))"
+                    (click)="cancelStepAddOn(selectedAddOnLead, addOn)">Cancel request &amp; release steps</button>
+                  <button *ngIf="addOn.status === 'paid'" type="button" class="addon-secondary"
+                    [disabled]="savingAddOnPayments.has(addOnPaymentKey(selectedAddOnLead, addOn))"
+                    (click)="undoStepAddOnPayment(selectedAddOnLead, addOn)">Undo payment &amp; return steps</button>
+                </div>
+              </div>
             </article>
             <p class="addon-empty" *ngIf="!stepAddOnEntries(selectedAddOnLead).length">This request was cancelled. The extra steps are released and available for a new selection.</p>
-            <footer class="addon-modal-total"><span>Total received</span><strong>₹{{ totalPaid(selectedAddOnLead) }}</strong></footer>
+            <p class="step-addon-message addon-payment-message" [class.error]="stepAddonError" *ngIf="stepAddonMessage" role="status">{{ stepAddonMessage }}</p>
+            <footer class="addon-modal-total"><span>Total received</span><strong>₹{{ totalPaid(selectedAddOnLead) | number:'1.0-2' }}</strong></footer>
           </section>
         </div>
     </main>
@@ -154,6 +216,9 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
     .project-info p,.project-info small { margin:0; color:#776873; font-size:.78rem; }
     .project-info p,.project-info .project-source-detail { display:none; }.project-info .project-contact-detail { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr); align-items:baseline; gap:4px 8px; margin-top:5px; color:#776873; font-size:.75rem; line-height:1.45; }.contact-label { color:#968994; font-size:.68rem; font-weight:750; }.contact-value { min-width:0; overflow-wrap:anywhere; }.project-info .project-updated { display:block; margin-top:4px; color:#928591; font-size:.72rem; line-height:1.4; }
     .project-info p span { margin:0 5px; }
+    .name-edit-button { padding:8px 11px; border:1px solid #d5adbf; border-radius:9px; background:#fff5f9; color:#71304f; font-weight:700; cursor:pointer; }
+    .name-edit-panel { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .name-edit-panel input { min-width:0; max-width:100%; padding:8px; border:1px solid #d5adbf; border-radius:8px; }
     .actions { display:flex; gap:8px; flex-wrap:wrap; }
     .actions a { padding:8px 11px; border:1px solid #e7d9e2; border-radius:9px; color:#71304f; font-size:.78rem; font-weight:700; text-decoration:none; transition:transform .18s ease,background .18s ease,box-shadow .18s ease; }
     .actions a:hover { transform:translateY(-1px); background:#f8eff4; box-shadow:0 4px 10px #39223810; }
@@ -302,17 +367,196 @@ import { DEFAULT_PLANS, EnrollmentLead, PlanConfig, StepAddOnGroup, STEP_REGISTR
       .browse-panel .project-card { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
       .browse-panel .project-avatar { width: 30px; height: 30px; }
     }
+    /* Actual payment amount editor in each plan request. */
+    .lead-card {
+      grid-template-columns:38px minmax(140px,1.1fr) minmax(125px,.8fr) minmax(175px,1fr) minmax(96px,auto);
+      grid-template-areas:"avatar info plan payment time" "avatar info plan payment extra";
+      align-items:center;
+    }
+    .lead-card .lead-avatar { grid-area:avatar; }
+    .lead-card .lead-info { grid-area:info; }
+    .lead-card .lead-plan { grid-area:plan; }
+    .lead-card .extra-steps-button { grid-area:extra; justify-self:end; }
+    .lead-card time { grid-area:time; justify-self:end; }
+    .lead-payment-controls { grid-area:payment; display:grid; gap:6px; min-width:0; }
+    .payment-amount-label { color:#73616e; font-size:.7rem; font-weight:750; }
+    .payment-amount-row { display:flex; align-items:stretch; gap:6px; min-width:0; }
+    .payment-amount-row input { flex:1; width:0; min-width:0; min-height:36px; padding:7px 9px; box-sizing:border-box; border:1px solid #e4d7e0; border-radius:8px; background:#fff; color:#392c38; font:600 .8rem 'Inter',Arial,sans-serif; }
+    .payment-amount-save { flex:none; min-height:36px; padding:7px 11px; border:0; border-radius:8px; background:#8f4368; color:#fff; font:.75rem/1.2 'Inter',Arial,sans-serif; font-weight:750; cursor:pointer; }
+    .payment-amount-save:disabled,.lead-payment-controls .payment-toggle:disabled { opacity:.55; cursor:default; }
+    .payment-amount-row input:focus-visible,.payment-amount-save:focus-visible { outline:3px solid #b9769a66; outline-offset:2px; }
+    .lead-payment-controls .payment-toggle { grid-area:auto; grid-column:auto; justify-self:stretch; width:100%; min-height:34px; }
+    @media(max-width:760px) {
+      .lead-card { grid-template-columns:38px minmax(0,1fr); grid-template-areas:"avatar info" "avatar plan" "payment payment" "extra time"; gap:10px; }
+      .lead-card .lead-info,.lead-card .lead-plan { padding-left:0; }
+      .lead-card .extra-steps-button { justify-self:start; }
+      .payment-amount-row input,.payment-amount-save { min-height:42px; }
+      .lead-payment-controls .payment-toggle { min-height:40px; }
+    }
+    .addon-payment-editor { display:grid; gap:6px; padding:10px 12px; margin:0 0 12px; border:1px solid #ead5e4; border-radius:10px; background:#fff9fc; }
+    .addon-payment-editor label { color:#745568; font-size:.75rem; font-weight:750; }
+    .addon-payment-editor small { color:#28764c; font-size:.73rem; font-weight:750; }
+    .addon-payment-editor .payment-amount-row input { min-height:40px; }
+    .addon-payment-editor .payment-amount-save { min-height:40px; }
+    .addon-payment-message { margin:14px 0 0; line-height:1.5; }
+    .addon-actions button:disabled { opacity:.55; cursor:default; }
+    /* Admin dashboard visual system */
+    .dashboard {
+      --admin-ink:#312633;
+      --admin-muted:#766a78;
+      --admin-accent:#7e365a;
+      --admin-border:#e9e1e7;
+      box-sizing:border-box;
+      min-height:100dvh;
+      padding:clamp(16px,3vw,40px) clamp(12px,3vw,36px) 48px;
+      background:linear-gradient(150deg,#f6eff4 0%,#f8f7f9 42%,#f4f1f5 100%);
+      color:var(--admin-ink);
+      font-family:'Inter','Poppins',Arial,sans-serif;
+    }
+    .dashboard *, .dashboard *::before, .dashboard *::after { box-sizing:border-box; }
+    .dashboard .topbar {
+      padding:clamp(17px,3vw,28px);
+      margin-bottom:28px;
+      border-radius:22px;
+      color:white;
+      background:radial-gradient(ellipse at 85% 0%,#ad6b92 0%,transparent 56%),linear-gradient(125deg,#382539,#63334f 70%);
+      box-shadow:0 12px 32px #41233b24;
+    }
+    .admin-brand { display:flex; align-items:center; gap:14px; min-width:0; }
+    .admin-mark { flex:none; display:grid; place-items:center; width:54px; height:54px; border:1px solid #ffffff48; border-radius:17px; background:#ffffff1b; color:#ffe7d5; font-size:1.4rem; }
+    .topbar .eyebrow { color:#f0c4dd; letter-spacing:.17em; font-size:.66rem; }
+    .topbar h1 { color:#fff; font-size:clamp(1.35rem,3vw,2rem); letter-spacing:-.035em; font-weight:750; }
+    .topbar .new-surprise { background:#fff2e7; color:#66334e; box-shadow:0 5px 15px #25172833; min-height:44px; }
+    .topbar .signout { min-height:44px; background:#ffffff12; border-color:#ffffff45; color:#fff; }
+    .analytics-heading h2 { font-family:inherit; font-weight:750; letter-spacing:-.035em; font-size:clamp(1.25rem,2.4vw,1.65rem); }
+    .analytics-updated { color:var(--admin-muted); }
+    .kpi-grid { gap:14px; }
+    .kpi-card { position:relative; min-height:132px; grid-template-columns:42px minmax(0,1fr); gap:5px 12px; padding:18px; border:1px solid var(--admin-border); border-radius:17px; background:#fff; box-shadow:0 3px 14px #39223807; overflow:hidden; }
+    .kpi-icon { width:42px; height:42px; border-radius:13px; font-size:1.05rem; }
+    .kpi-label { color:#6e6170; font-size:.75rem; font-weight:700; }
+    .kpi-card strong { font-size:clamp(1.35rem,2.4vw,1.95rem); font-weight:750; letter-spacing:-.035em; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    .kpi-card small { color:#766b79; font-size:.7rem; line-height:1.35; }
+    .plan-breakdown { padding:19px 21px; border-radius:17px; border-color:var(--admin-border); box-shadow:none; }
+    .breakdown-title { font-size:.86rem; }
+    .plan-mix { font-size:.78rem; gap:7px; margin-top:12px; }
+    .mix-track { height:9px; background:#f1eaf0; }
+    .mix-track span { background:linear-gradient(90deg,#ad6a8f,#73405e); }
+    .plan-mix:nth-of-type(odd) .mix-track span { background:linear-gradient(90deg,#8a7ec0,#65548e); }
+    .dashboard .dashboard-accordion {
+      width:min(100%,1200px); margin:14px auto 0;
+      border:1px solid var(--admin-border); border-radius:18px; background:#fff;
+      box-shadow:0 3px 16px #39223808;
+    }
+    .dashboard .dashboard-summary { min-height:84px; gap:12px; padding:18px 22px; }
+    .dashboard .dashboard-summary>span:first-child { gap:5px; }
+    .dashboard .dashboard-summary strong { font:750 clamp(1rem,2vw,1.2rem)/1.3 'Inter','Poppins',Arial,sans-serif; letter-spacing:-.025em; color:var(--admin-ink); }
+    .dashboard .dashboard-summary .eyebrow { color:var(--admin-accent); font-size:.64rem; }
+    .dashboard .accordion-meta { gap:10px; color:#716475; font-size:.76rem; }
+    .dashboard .accordion-meta i { flex:none; width:32px; height:32px; border-radius:10px; background:#f5eaf1; }
+    .dashboard .accordion-body { padding:18px; background:#faf8fa; border-top:1px solid var(--admin-border); }
+    .dashboard .project-card,.dashboard .lead-card { border-color:var(--admin-border); border-radius:15px; padding:17px; box-shadow:0 3px 10px #39223806; }
+    .dashboard .project-card:hover,.dashboard .lead-card:hover { border-color:#d6bed0; box-shadow:0 7px 18px #3922380b; transform:none; }
+    .dashboard .project-avatar,.dashboard .lead-avatar,.approval-icon { width:40px; height:40px; border-radius:12px; background:#f2e5f0; color:#88496c; }
+    .dashboard .project-info h2,.dashboard .lead-info h3 { font-size:1rem; font-weight:750; color:var(--admin-ink); }
+    .dashboard .project-info h2 { white-space:normal; overflow-wrap:anywhere; }
+    .dashboard .project-contact-detail { margin-top:10px; color:#645869; }
+    .dashboard .project-info .project-updated { color:var(--admin-muted); }
+    .dashboard .actions a,.dashboard .name-edit-button { min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:.78rem; font-weight:700; border-radius:10px; }
+    .dashboard .actions .launch,.dashboard .approve-name { border:1px solid #7e365a; background:#7e365a; color:white; }
+    .dashboard .edit-name-link { min-height:30px; padding:4px 9px; border:0; background:#f6edf3; font-size:.72rem; color:var(--admin-accent); }
+    .dashboard .name-edit-panel { padding:10px; border:1px solid #e8d8e3; border-radius:12px; background:#fcf7fa; align-items:stretch; }
+    .dashboard .name-edit-panel input { flex:1 1 160px; min-width:0; font:inherit; font-size:.82rem; background:#fff; }
+    .dashboard .name-requests-section .accordion-body { display:grid; gap:10px; }
+    .dashboard .name-approval-card { display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:12px; }
+    .approval-icon { display:grid; place-items:center; color:#93642e; background:#fff1d9; }
+    .dashboard .name-approval-card .project-info p { display:block; font-size:.75rem; }
+    .pending-count { padding:6px 9px; border-radius:8px; background:#f3edf2; color:#766a78; }
+    .pending-count.has-pending { background:#fff0d5; color:#956324; }
+    .dashboard .empty { margin:0; padding:22px; background:#fff; border-color:#e2d7e0; }
+    .dashboard .notice { width:min(100%,1200px); margin:12px auto; padding:12px 16px; border:1px solid #e7cfdf; border-radius:12px; background:#fff; color:var(--admin-accent); font-size:.85rem; }
+    .dashboard .search-box,.dashboard .request-filter select,.dashboard .lead-tools input,.dashboard .lead-tools select { min-height:44px; border-color:#e0d6df; background:#fff; border-radius:10px; }
+    .dashboard .lead-payment-controls { padding:10px; border:1px solid #e8dfe7; border-radius:12px; background:#faf6f9; gap:8px; }
+    .dashboard .payment-amount-row input { border-radius:9px; min-height:40px; font-variant-numeric:tabular-nums; }
+    .dashboard .payment-amount-save { min-height:40px; border-radius:9px; background:#7e365a; }
+    .dashboard .lead-payment-controls .payment-toggle { min-height:38px; border-radius:9px; }
+    .dashboard .pagination button { width:42px; height:42px; border-radius:10px; }
+    .dashboard .plan-accordion { border-radius:13px; box-shadow:none; }
+    .dashboard .plan-fields input,.dashboard .field-config input,.dashboard .field-config select { min-height:42px; }
+    .dashboard .addon-modal { background:#fff; border-radius:22px; }
+    .dashboard .addon-modal h2 { font:750 1.35rem/1.3 'Inter','Poppins',Arial,sans-serif; }
+    .dashboard button:focus-visible,.dashboard a:focus-visible,.dashboard summary:focus-visible,.dashboard input:focus-visible,.dashboard select:focus-visible { outline:3px solid #bc7caa77; outline-offset:2px; }
+    @media (max-width:760px) {
+      .dashboard .topbar { margin-bottom:22px; border-radius:17px; }
+      .admin-mark { width:44px; height:44px; border-radius:12px; }
+      .dashboard .kpi-grid { gap:9px; }
+      .dashboard .kpi-card { min-height:116px; padding:12px 10px; grid-template-columns:30px minmax(0,1fr); gap:5px 8px; }
+      .dashboard .kpi-icon { display:grid; width:30px; height:30px; border-radius:9px; font-size:.85rem; }
+      .dashboard .kpi-label { font-size:.68rem; }
+      .dashboard .kpi-card strong { font-size:clamp(1.12rem,4.4vw,1.5rem); }
+      .dashboard .kpi-card small { font-size:.64rem; }
+      .dashboard .dashboard-summary { padding:15px 13px; min-height:75px; }
+      .dashboard .accordion-meta { font-size:.68rem; gap:7px; }
+      .dashboard .accordion-meta i { width:27px; height:27px; }
+      .dashboard .accordion-body { padding:10px; }
+      .dashboard .project-card,.dashboard .lead-card { padding:12px; }
+      .dashboard .name-approval-card { grid-template-columns:40px minmax(0,1fr); }
+      .dashboard .name-approval-card .approve-name { grid-column:1 / -1; width:100%; }
+      .dashboard .lead-payment-controls { padding:12px; }
+      .dashboard .lead-tools input,.dashboard .lead-tools select,.dashboard .name-edit-panel input,.dashboard .payment-amount-row input { font-size:16px; }
+      .dashboard .lead-tools select:last-of-type { min-width:0; }
+    }
+    @media (max-width:380px) {
+      .dashboard .kpi-card { grid-template-columns:1fr; }
+      .dashboard .kpi-icon { grid-row:auto; }
+      .dashboard .header-actions { grid-template-columns:1fr; }
+      .dashboard .name-edit-panel input { flex-basis:100%; }
+    }
   `]
 })
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   readonly maxAvailableSteps = STEP_REGISTRY.length;
   projects: SurpriseProject[] = [];
+  editingRecipientId: string | null = null;
+  recipientNameDraft = '';
+  savingRecipientName = false;
+  recipientNameMessage = '';
+
+  get pendingNameRequests(): SurpriseProject[] {
+    return this.projects.filter(project => project.recipientNameRequest?.status === 'pending');
+  }
+
+  editRecipientName(project: SurpriseProject): void {
+    this.editingRecipientId = project.uniqueId;
+    this.recipientNameDraft = project.name;
+  }
+
+  async saveRecipientName(project: SurpriseProject, approve = false): Promise<void> {
+    if (this.savingRecipientName) return;
+    this.savingRecipientName = true;
+    this.recipientNameMessage = '';
+    try {
+      await this.projectsService.changeRecipientName(project.uniqueId, this.recipientNameDraft, approve);
+      this.projects = await this.projectsService.getProjects();
+      this.editingRecipientId = null;
+      this.recipientNameMessage = 'Recipient name updated successfully.';
+    } catch (error) {
+      this.recipientNameMessage = error instanceof Error ? error.message : 'Could not update recipient name.';
+    } finally {
+      this.savingRecipientName = false;
+    }
+  }
   enrollments: EnrollmentLead[] = [];
   plans: PlanConfig[] = DEFAULT_PLANS.map(plan => structuredClone(plan));
   savingPlans = false;
   planMessage = '';
   stepAddonMessage = '';
   stepAddonError = false;
+  paymentActionMessage = '';
+  paymentActionError = false;
+  paymentDrafts: Record<string, number | null | undefined> = {};
+  savingPayments = new Set<string>();
+  addOnPaymentDrafts: Record<string, number | null | undefined> = {};
+  savingAddOnPayments = new Set<string>();
   selectedAddOnLead: EnrollmentLead | null = null;
   loading = true;
   errorMessage = '';
@@ -349,11 +593,19 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   get paidEnrollments(): number { return this.enrollments.filter(lead => lead.paymentDone === true).length; }
   get pendingPayments(): number { return this.enrollments.length - this.paidEnrollments; }
-  stepAddOnTotal(lead: EnrollmentLead): number {
-    return this.stepAddOnEntries(lead).filter(addOn => addOn.status === 'paid').reduce((sum, addOn) => sum + addOn.amount, 0);
+  stepAddOnTotal(lead: EnrollmentLead): number { return getEnrollmentAddOnRevenue(lead); }
+  planReceivedAmount(lead: EnrollmentLead): number { return getEnrollmentPlanAmount(lead); }
+  totalPaid(lead: EnrollmentLead): number { return getEnrollmentTotalPaid(lead); }
+  get paidRevenue(): number {
+    return Math.round(this.enrollments.reduce((sum, lead) => sum + this.totalPaid(lead), 0) * 100) / 100;
   }
-  totalPaid(lead: EnrollmentLead): number { return (lead.paymentDone ? Number(lead.price) || 0 : 0) + this.stepAddOnTotal(lead); }
-  get paidRevenue(): number { return this.enrollments.reduce((sum, lead) => sum + this.totalPaid(lead), 0); }
+  paymentAmountInput(lead: EnrollmentLead): number | null {
+    const draft = this.paymentDrafts[lead.id];
+    return draft === undefined ? this.planReceivedAmount(lead) : draft;
+  }
+  isPaymentAmountValid(lead: EnrollmentLead): boolean {
+    return isValidPlanReceivedAmount(this.paymentAmountInput(lead));
+  }
   get paymentRate(): number { return this.enrollments.length ? Math.round(this.paidEnrollments / this.enrollments.length * 100) : 0; }
   planRequestCount(id: 'premium' | 'pro-premium'): number { return this.enrollments.filter(lead => lead.plan === id).length; }
   planRequestShare(id: 'premium' | 'pro-premium'): number { return this.enrollments.length ? this.planRequestCount(id) / this.enrollments.length * 100 : 0; }
@@ -401,7 +653,13 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       }
       this.projects = await this.projectsService.getProjects();
       this.enrollments = await this.projectsService.getEnrollments();
-      this.stopWatchingEnrollments = this.projectsService.watchEnrollments(enrollments => { this.enrollments = enrollments; });
+      this.stopWatchingEnrollments = this.projectsService.watchEnrollments(enrollments => {
+        this.enrollments = enrollments;
+        this.leadPage = Math.min(this.leadPage, this.leadPageCount);
+        if (this.selectedAddOnLead) {
+          this.selectedAddOnLead = enrollments.find(lead => lead.id === this.selectedAddOnLead?.id) || null;
+        }
+      });
       this.plans = await this.projectsService.getPlans();
     } catch (error) {
       this.errorMessage = error instanceof Error ? error.message : 'Could not load projects.';
@@ -437,7 +695,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   stepAddOnEntries(lead: EnrollmentLead): StepAddOnGroup[] {
     return this.projectsService.getEnrollmentStepAddOnGroups(lead);
   }
-  openStepAddOnDialog(lead: EnrollmentLead): void { this.selectedAddOnLead = lead; }
+  openStepAddOnDialog(lead: EnrollmentLead): void { this.selectedAddOnLead = lead; this.stepAddonMessage = ''; this.stepAddonError = false; }
   closeStepAddOnDialog(): void { this.selectedAddOnLead = null; }
   stepAddOnTitle(addOn: StepAddOnGroup): string {
     return addOn.stepIds.map(stepId => {
@@ -445,45 +703,94 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       return step ? `${step.label}: ${step.title}` : 'Extra surprise step';
     }).join(', ');
   }
+  trackAddOnGroup(_index: number, addOn: StepAddOnGroup): string { return addOn.id; }
+
+  addOnPaymentKey(lead: EnrollmentLead, addOn: StepAddOnGroup): string {
+    return lead.id + ':' + addOn.id;
+  }
+
+  addOnPaymentAmount(lead: EnrollmentLead, addOn: StepAddOnGroup): number | null {
+    const draft = this.addOnPaymentDrafts[this.addOnPaymentKey(lead, addOn)];
+    return draft === undefined ? addOn.receivedAmount ?? addOn.amount : draft;
+  }
+
+  isAddOnPaymentAmountValid(lead: EnrollmentLead, addOn: StepAddOnGroup): boolean {
+    return isValidPlanReceivedAmount(this.addOnPaymentAmount(lead, addOn));
+  }
+
   async markStepAddOnPaid(lead: EnrollmentLead, addOn: StepAddOnGroup): Promise<void> {
+    const key = this.addOnPaymentKey(lead, addOn);
+    if (this.savingAddOnPayments.has(key)) return;
+    const amount = this.addOnPaymentAmount(lead, addOn);
+    if (!isValidPlanReceivedAmount(amount)) {
+      this.stepAddonMessage = 'Enter a non-negative amount with up to two decimal places.';
+      this.stepAddonError = true;
+      return;
+    }
+    this.savingAddOnPayments.add(key);
     this.stepAddonMessage = '';
     this.stepAddonError = false;
     try {
-      await this.projectsService.approveStepAddOn(lead.id, addOn.id);
+      await this.projectsService.approveStepAddOn(lead.id, addOn.id, amount);
+      delete this.addOnPaymentDrafts[key];
       this.enrollments = await this.projectsService.getEnrollments();
-      this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || this.selectedAddOnLead;
+      if (this.selectedAddOnLead?.id === lead.id) {
+        this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
+      }
       this.projects = await this.projectsService.getProjects();
-      this.stepAddonMessage = `${addOn.stepIds.length} extra ${addOn.stepIds.length === 1 ? 'step' : 'steps'} marked paid and unlocked.`;
+      this.stepAddonMessage = amount === 0
+        ? 'Complimentary extra steps approved. ₹0 collected.'
+        : `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })} collected for the extra steps. All requested steps are unlocked.`;
     } catch (error) {
       this.stepAddonError = true;
-      this.stepAddonMessage = error instanceof Error ? error.message : 'Could not approve the step add-on.';
+      this.stepAddonMessage = error instanceof Error ? error.message : 'Could not save the step add-on payment.';
+    } finally {
+      this.savingAddOnPayments.delete(key);
     }
   }
+
   async undoStepAddOnPayment(lead: EnrollmentLead, addOn: StepAddOnGroup): Promise<void> {
+    const key = this.addOnPaymentKey(lead, addOn);
+    if (this.savingAddOnPayments.has(key)) return;
+    this.savingAddOnPayments.add(key);
     this.stepAddonMessage = '';
     this.stepAddonError = false;
     try {
       await this.projectsService.reopenPaidStepAddOn(lead.id, addOn.id);
+      delete this.addOnPaymentDrafts[key];
       this.enrollments = await this.projectsService.getEnrollments();
-      this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
+      if (this.selectedAddOnLead?.id === lead.id) {
+        this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
+      }
       this.projects = await this.projectsService.getProjects();
       this.stepAddonMessage = 'Payment was reversed. The extra steps are pending again and can be edited by the user.';
     } catch (error) {
       this.stepAddonError = true;
       this.stepAddonMessage = error instanceof Error ? error.message : 'Could not reopen the extra-step request.';
+    } finally {
+      this.savingAddOnPayments.delete(key);
     }
   }
+
   async cancelStepAddOn(lead: EnrollmentLead, addOn: StepAddOnGroup): Promise<void> {
+    const key = this.addOnPaymentKey(lead, addOn);
+    if (this.savingAddOnPayments.has(key)) return;
+    this.savingAddOnPayments.add(key);
     this.stepAddonMessage = '';
     this.stepAddonError = false;
     try {
       await this.projectsService.cancelPendingStepAddOn(lead.id, addOn.id);
+      delete this.addOnPaymentDrafts[key];
       this.enrollments = await this.projectsService.getEnrollments();
-      this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
-      this.stepAddonMessage = 'The pending request was cancelled. Those steps are available for the user to choose again.';
+      if (this.selectedAddOnLead?.id === lead.id) {
+        this.selectedAddOnLead = this.enrollments.find(item => item.id === lead.id) || null;
+      }
+      this.stepAddonMessage = 'The pending request was cancelled. Those steps are available for a new selection.';
     } catch (error) {
       this.stepAddonError = true;
       this.stepAddonMessage = error instanceof Error ? error.message : 'Could not cancel the extra-step request.';
+    } finally {
+      this.savingAddOnPayments.delete(key);
     }
   }
   private enrollmentForProject(project: SurpriseProject): EnrollmentLead | undefined {
@@ -498,15 +805,51 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     try {
       for (const plan of this.plans) {
         plan.price = Math.max(0, Number(plan.price) || 0);
-        plan.maxSteps = plan.id === 'pro-premium' ? this.maxAvailableSteps : Math.min(this.maxAvailableSteps, Math.max(1, Number(plan.maxSteps) || 1));
+        plan.maxSteps = plan.id === 'pro-premium' ? this.maxAvailableSteps : getPlanStepLimit(plan) - 1;
         plan.fields = plan.fields.filter(field => field.label.trim()).map(field => ({ ...field, key: field.key || field.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') }));
       }
       await this.projectsService.savePlans(this.plans); this.planMessage = 'Plan settings saved.';
     } catch (error) { this.planMessage = error instanceof Error ? error.message : 'Could not save plan settings.'; }
     finally { this.savingPlans = false; }
   }
+  async savePaymentAmount(lead: EnrollmentLead): Promise<void> {
+    const amount = this.paymentAmountInput(lead);
+    if (!isValidPlanReceivedAmount(amount)) {
+      this.paymentActionError = true;
+      this.paymentActionMessage = 'Enter a non-negative amount with up to two decimal places.';
+      return;
+    }
+    await this.updatePayment(lead, true, amount);
+  }
+
   async togglePayment(lead: EnrollmentLead): Promise<void> {
-    try { await this.projectsService.setPaymentStatus(lead.id, !lead.paymentDone); lead.paymentDone = !lead.paymentDone; lead.paymentApprovedAt = lead.paymentDone ? Date.now() : undefined; }
-    catch (error) { this.errorMessage = error instanceof Error ? error.message : 'Could not update payment status.'; }
+    if (lead.paymentDone) await this.updatePayment(lead, false);
+    else await this.savePaymentAmount(lead);
+  }
+
+  private async updatePayment(lead: EnrollmentLead, approved: boolean, amount?: number): Promise<void> {
+    if (this.savingPayments.has(lead.id)) return;
+    this.savingPayments.add(lead.id);
+    this.paymentActionError = false;
+    this.paymentActionMessage = '';
+    try {
+      const saved = await this.projectsService.setPaymentStatus(lead.id, approved, amount);
+      // The live listener normally supplies the updated record before the save completes.
+      this.enrollments = this.enrollments.map(item => item === lead ? saved : item);
+      if (this.selectedAddOnLead === lead) this.selectedAddOnLead = saved;
+      delete this.paymentDrafts[lead.id];
+      this.leadPage = Math.min(this.leadPage, this.leadPageCount);
+      const received = this.planReceivedAmount(saved);
+      this.paymentActionMessage = approved
+        ? received === 0
+          ? `Complimentary access approved for ${lead.name}. ₹0 collected.`
+          : `Payment saved for ${lead.name}. ₹${received.toLocaleString('en-IN', { maximumFractionDigits: 2 })} received.`
+        : `Payment marked pending for ${lead.name}.`;
+    } catch (error) {
+      this.paymentActionError = true;
+      this.paymentActionMessage = error instanceof Error ? error.message : 'Could not save the payment.';
+    } finally {
+      this.savingPayments.delete(lead.id);
+    }
   }
 }

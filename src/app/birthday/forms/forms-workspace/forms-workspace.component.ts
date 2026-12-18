@@ -145,14 +145,32 @@ const FIELD_LABELS: Record<string, string> = {
       <header class="top-bar">
         <div>
           <span class="badge">ID: {{ uniqueId }}</span>
-          <span class="meta" *ngIf="project">
-            For <strong>{{ project.name }}</strong>
+          <span class="meta locked-recipient" *ngIf="project" title="Recipient name">
+            For <strong>{{ project.name }}</strong><span class="recipient-locked-badge"><i class="fa-solid fa-lock" aria-hidden="true"></i> Name locked</span>
+            <button type="button" class="name-request-button" *ngIf="!project.recipientNameRequest" (click)="openNameRequest()">Request name change</button>
+            <span class="recipient-locked-badge" *ngIf="project.recipientNameRequest as request">{{ request.status === 'pending' ? 'Pending approval: ' + request.requestedName : 'Name change used' }}</span>
           </span>
         </div>
         <a [routerLink]="['/launch', uniqueId]" class="launch-link">
           Final Surprise Launch
         </a>
       </header>
+
+      <dialog #nameRequestDialog class="name-request-dialog" aria-labelledby="name-request-title"
+        (cancel)="nameRequestSaving && $event.preventDefault()" (click)="closeNameRequestOnBackdrop($event)">
+        <form class="name-request-panel" (ngSubmit)="submitRecipientNameRequest()">
+          <button type="button" class="name-request-close" aria-label="Close" [disabled]="nameRequestSaving" (click)="closeNameRequest()">×</button>
+          <div class="name-request-icon" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></div>
+          <h2 id="name-request-title">A little name correction</h2>
+          <p class="name-request-current">Currently for <strong>{{ project?.name }}</strong></p>
+          <label for="requested-recipient">New recipient name</label>
+          <input id="requested-recipient" name="requestedRecipient" [(ngModel)]="requestedRecipientName" placeholder="Enter the corrected name" autocomplete="off" required />
+          <div class="name-request-info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>You have one name change request. Your new name will appear after admin approval.</span></div>
+          <p class="name-request-error" *ngIf="nameRequestError" role="alert">{{ nameRequestError }}</p>
+          <button type="submit" class="name-request-submit" [disabled]="nameRequestSaving || !requestedRecipientName.trim()">{{ nameRequestSaving ? 'Submitting...' : 'Send request' }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" class="name-request-cancel" [disabled]="nameRequestSaving" (click)="closeNameRequest()">Cancel</button>
+        </form>
+      </dialog>
 
       <!-- < (step 1) (step 2) (step 3) ... > -->
       <div class="carousel-bar">
@@ -186,19 +204,19 @@ const FIELD_LABELS: Record<string, string> = {
             <div class="pending-addon-icon"><i class="fa-solid" [class.fa-hourglass-half]="request.status === 'pending'" [class.fa-circle-check]="request.status === 'paid'" aria-hidden="true"></i></div>
             <div class="pending-addon-copy">
               <span>{{ request.status === 'paid' ? 'EXTRA STEPS UNLOCKED' : 'EXTRA STEP REQUEST' }}</span>
-              <strong>{{ request.stepIds.length }} {{ request.stepIds.length === 1 ? 'step' : 'steps' }} · ₹{{ request.amount }}</strong>
+              <strong>{{ request.stepIds.length }} {{ request.stepIds.length === 1 ? 'step' : 'steps' }} · ₹{{ (request.status === 'paid' ? (request.receivedAmount ?? request.amount) : request.amount) | number:'1.0-2' }}</strong>
               <p>{{ stepAddOnNames(request.stepIds) }}</p>
-              <small>{{ request.status === 'paid' ? 'Payment received. These steps are included in your surprise.' : 'Waiting for payment confirmation. These steps unlock once the admin marks payment received.' }}</small>
+              <small>{{ request.status === 'paid' ? ((request.receivedAmount ?? request.amount) === 0 ? 'Complimentary access approved. These steps are included in your surprise.' : 'Payment received. These steps are included in your surprise.') : 'Waiting for payment confirmation. These steps unlock once the admin marks payment received.' }}</small>
             </div>
             <button *ngIf="request.status === 'pending'" type="button" class="pending-addon-edit" (click)="openStepAddOnEditor()">Edit request</button>
-            <span *ngIf="request.status === 'paid'" class="pending-addon-status">Paid &amp; unlocked</span>
+            <span *ngIf="request.status === 'paid'" class="pending-addon-status">{{ (request.receivedAmount ?? request.amount) === 0 ? 'Free &amp; unlocked' : 'Paid &amp; unlocked' }}</span>
           </section>
         </div>
       </details>
       <div class="step-addon-toolbar" *ngIf="stepLimit < steps.length && selectedStepIds.length >= stepLimit && !stepAddOnRequest">
         <button type="button" class="step-addon-open" (click)="openStepAddOnEditor()">
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
-          {{ 'Add more than ' + stepLimit + ' steps' }}
+          Request extra steps
         </button>
         <span>Choose extra scenes · ₹50 per step</span>
       </div>
@@ -1325,6 +1343,30 @@ const FIELD_LABELS: Record<string, string> = {
       .addon-accordion-count { padding:4px 6px; font-size:.6rem; }
     }
     @media(prefers-reduced-motion:reduce) { .workspace *, .workspace *::before, .workspace *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+    .name-request-button { border:1px solid #d5adbf; background:#fff5f9; color:#71304f; padding:7px 11px; border-radius:8px; font-weight:700; cursor:pointer; }
+    .name-request-dialog { width:min(420px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); border:1px solid #e8c5d7; border-radius:25px; padding:0; background:#fffafc; color:#43253a; box-shadow:0 24px 90px #36162c55; overflow:auto; }
+    .name-request-dialog[open] { animation:name-dialog-enter .32s cubic-bezier(.2,.78,.25,1) both; }
+    .name-request-dialog::backdrop { background:#29152699; backdrop-filter:blur(6px); }
+    .name-request-panel { position:relative; display:grid; gap:12px; padding:clamp(20px,5vw,30px); background:radial-gradient(ellipse at top,#fbe2ed 0%,transparent 50%),#fffafc; }
+    .name-request-icon { display:grid; place-items:center; width:60px; height:60px; border-radius:20px; margin:0 auto 2px; color:#fff; font-size:1.5rem; background:linear-gradient(145deg,#d68bab,#9c426f); box-shadow:0 8px 22px #ae537b40,inset 0 1px 1px #fff8; }
+    .name-request-panel h2 { margin:0; font-size:clamp(1.3rem,5vw,1.65rem); line-height:1.25; text-align:center; color:#71304f; }
+    .name-request-current { margin:0 0 8px; text-align:center; color:#89677b; font-size:.85rem; overflow-wrap:anywhere; }
+    .name-request-current strong { color:#71304f; }
+    .name-request-panel label { font-size:.84rem; font-weight:700; color:#63374f; }
+    .name-request-panel input { box-sizing:border-box; width:100%; min-width:0; padding:13px 15px; border:1px solid #d9b5c9; border-radius:12px; background:#fff; color:#43253a; font:inherit; font-size:16px; outline:none; }
+    .name-request-panel input:focus { border-color:#ac557f; box-shadow:0 0 0 4px #e6bad044; }
+    .name-request-info { display:flex; align-items:flex-start; gap:9px; padding:12px; border:1px solid #f1e0bf; border-radius:12px; color:#845c30; background:#fff8e9; font-size:.78rem; line-height:1.5; }
+    .name-request-info i { margin-top:3px; }
+    .name-request-close { position:absolute; right:13px; top:13px; width:34px; height:34px; border:1px solid #efd7e3; border-radius:50%; background:#fff9; color:#71304f; font-size:1.4rem; line-height:1; cursor:pointer; }
+    .name-request-submit { display:flex; align-items:center; justify-content:center; gap:10px; min-height:47px; border:0; border-radius:12px; background:linear-gradient(135deg,#b5638c,#85405f); color:#fff; font:inherit; font-weight:700; box-shadow:0 6px 16px #9b4c7540; cursor:pointer; }
+    .name-request-cancel { background:transparent; border:0; color:#89677b; padding:5px; min-height:36px; font:inherit; font-size:.84rem; cursor:pointer; }
+    .name-request-panel button:disabled { opacity:.55; cursor:default; }
+    .name-request-error { color:#a42e48; margin:0; font-size:.8rem; }
+    @keyframes name-dialog-enter { from { opacity:0; transform:translateY(16px) scale(.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @media(prefers-reduced-motion:reduce) { .name-request-dialog[open] { animation:none; } }
+    .locked-recipient { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; max-width:100%; }
+    .locked-recipient strong { color:#a04472; overflow-wrap:anywhere; }
+    .recipient-locked-badge { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:4px 7px; background:#fff1dd; color:#9a6939; font-size:.65rem; font-weight:750; white-space:nowrap; }
   `]
 })
 export class FormsWorkspaceComponent implements OnInit, OnDestroy {
@@ -1335,6 +1377,39 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   uniqueId = 'default_surprise';
   activeIndex = 0;
   project: SurpriseProject | null = null;
+  @ViewChild('nameRequestDialog') nameRequestDialog?: ElementRef<HTMLDialogElement>;
+  nameRequestError = '';
+
+  openNameRequest(): void {
+    this.nameRequestError = '';
+    this.nameRequestDialog?.nativeElement.showModal();
+  }
+
+  closeNameRequest(): void {
+    if (!this.nameRequestSaving) this.nameRequestDialog?.nativeElement.close();
+  }
+
+  closeNameRequestOnBackdrop(event: MouseEvent): void {
+    if (event.target === this.nameRequestDialog?.nativeElement) this.closeNameRequest();
+  }
+  nameRequestSaving = false;
+  requestedRecipientName = '';
+
+  async submitRecipientNameRequest(): Promise<void> {
+    if (!this.project || this.project.recipientNameRequest || this.nameRequestSaving) return;
+    this.nameRequestSaving = true;
+    this.nameRequestError = '';
+    try {
+      await this.rtdbService.requestRecipientName(this.uniqueId, this.requestedRecipientName);
+      this.nameRequestDialog?.nativeElement.close();
+      this.requestedRecipientName = '';
+      this.statusMsg = 'Name change request submitted for admin approval.';
+    } catch (error) {
+      this.nameRequestError = error instanceof Error ? error.message : 'Could not submit name change request.';
+    } finally {
+      this.nameRequestSaving = false;
+    }
+  }
   selectedStepIds: string[] = ['step1'];
   stepAddOnRequest: StepAddOnGroup | null = null;
   stepAddOnGroups: StepAddOnGroup[] = [];
@@ -2268,11 +2343,8 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   previewCurrentStep(): void {
-    const url = this.router.serializeUrl(
-      this.router.createUrlTree(['/launch', this.uniqueId], {
-        queryParams: { step: this.currentStep.id }
-      })
-    );
-    window.open(url, '_blank', 'noopener,noreferrer');
+    void this.router.navigate(['/launch', this.uniqueId], {
+      queryParams: { step: this.currentStep.id }
+    });
   }
 }

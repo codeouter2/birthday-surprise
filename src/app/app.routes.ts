@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { adminGuard } from './birthday/admin/admin.guard';
+import { formsGuard, previewGuard } from './birthday/forms/forms.guard';
 import { LandingComponent } from './birthday/landing/landing.component';
 
 export const routes: Routes = [
@@ -20,10 +21,13 @@ export const routes: Routes = [
   },
   {
     path: 'forms/:uniqueId',
+    canActivate: [formsGuard],
     loadComponent: () => import('./birthday/forms/forms-workspace/forms-workspace.component').then(m => m.FormsWorkspaceComponent)
   },
   {
     path: 'launch/:uniqueId',
+    canActivate: [previewGuard],
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     loadComponent: () => import('./birthday/launch/launch-surprise.component').then(m => m.LaunchSurpriseComponent)
   },
   { path: '**', redirectTo: 'start-surprise' }

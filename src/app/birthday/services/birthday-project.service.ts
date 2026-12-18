@@ -1,8 +1,8 @@
 import { BIRTHDAY_CONFIG } from '../config';
 export const STEP_CONFIG_KEYS = ['step1Passcode', 'step2Greeting', 'step3Balloons', 'step4Bouquet', 'step5Cake', 'step6Moments', 'step7Letter', 'step8Proposal', 'step9Coupons', 'step10Gallery', 'step11Scratch', 'step12Puzzle'] as const;
 import { Injectable } from '@angular/core';
-import { ref, set, get, update, push, onValue, remove } from 'firebase/database';
-import { rtdb } from '../core/firebase.client';
+import { ref, set, get, update, push, onValue, remove, runTransaction } from 'firebase/database';
+import { rtdb, auth } from '../core/firebase.client';
 
 export interface StepDefinition {
   id: string;        // e.g., 'step1', 'step2', 'step3'
@@ -53,7 +53,13 @@ export interface GenericStepPayload {
 
 export interface SurpriseProject {
   uniqueId: string;
-  name: string;
+  readonly name: string;
+  recipientNameRequest?: {
+    requestedName: string;
+    requestedAt: number;
+    status: 'pending' | 'approved';
+    approvedAt?: number;
+  };
   age: number;
   createdAt: number;
   updatedAt: number;
@@ -83,6 +89,9 @@ export interface EnrollmentLead {
   submittedAt: number;
   customFields?: Record<string, string>;
   paymentDone?: boolean;
+  receivedAmount?: number;
+  totalPaidAmount?: number;
+  stepAddOnRevenue?: number;
   paymentApprovedAt?: number;
   isManual?: boolean;
   stepAddOns?: Record<string, StepAddOnRequest>;
@@ -91,6 +100,7 @@ export interface EnrollmentLead {
 export interface StepAddOnRequest {
   stepId: string;
   amount: number;
+  receivedAmount?: number;
   status: 'pending' | 'paid';
   requestedAt: number;
   requestId?: string;
@@ -101,15 +111,47 @@ export interface StepAddOnGroup {
   id: string;
   stepIds: string[];
   amount: number;
+  receivedAmount?: number;
   status: 'pending' | 'paid';
   requestedAt: number;
 }
 
+export function isValidPlanReceivedAmount(amount: unknown): amount is number {
+  return typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 &&
+    Number.isSafeInteger(Math.round(amount * 100)) && Math.round(amount * 100) / 100 === amount;
+}
+
+export function getEnrollmentPlanAmount(lead: Pick<EnrollmentLead, 'price' | 'receivedAmount'>): number {
+  if (isValidPlanReceivedAmount(lead.receivedAmount)) return lead.receivedAmount;
+  const price = Number(lead.price);
+  return Number.isFinite(price) && price >= 0 ? price : 0;
+}
+
+export function getStepAddOnReceivedAmount(addOn: StepAddOnRequest): number {
+  return isValidPlanReceivedAmount(addOn.receivedAmount) ? addOn.receivedAmount : Number(addOn.amount) || 50;
+}
+
+export function getEnrollmentAddOnRevenue(lead: Pick<EnrollmentLead, 'stepAddOns'>): number {
+  const total = Object.values(lead.stepAddOns || {})
+    .filter(addOn => addOn.status === 'paid')
+    .reduce((sum, addOn) => sum + getStepAddOnReceivedAmount(addOn), 0);
+  return Math.round(total * 100) / 100;
+}
+export function getEnrollmentTotalPaid(lead: Pick<EnrollmentLead, 'price' | 'receivedAmount' | 'paymentDone' | 'stepAddOns'>): number {
+  const planAmount = lead.paymentDone === true ? getEnrollmentPlanAmount(lead) : 0;
+  return Math.round((planAmount + getEnrollmentAddOnRevenue(lead)) * 100) / 100;
+}
 export const DEFAULT_PLANS: PlanConfig[] = [
-  { id: 'premium', name: 'Premium', price: 199, duration: '1 month', maxSteps: 7, description: 'A thoughtful surprise with up to seven steps.', fields: [] },
+  { id: 'premium', name: 'Premium', price: 199, duration: '1 month', maxSteps: 7, description: 'A thoughtful surprise with seven selectable steps and the included passcode vault.', fields: [] },
   { id: 'pro-premium', name: 'Pro Premium', price: 499, duration: 'Lifetime', maxSteps: STEP_REGISTRY.length, description: 'Every surprise step with lifetime access.', fields: [] }
 ];
 
+export function getPlanStepLimit(plan: Pick<PlanConfig, 'id' | 'maxSteps'> | null | undefined, paidAddOns = 0): number {
+  if (!plan) return 1;
+  if (plan.id === 'pro-premium') return STEP_REGISTRY.length;
+  const selectableSteps = Math.max(1, Math.floor(Number(plan.maxSteps) || 1));
+  return Math.min(STEP_REGISTRY.length, 1 + selectableSteps + Math.max(0, Math.floor(paidAddOns)));
+}
 @Injectable({
   providedIn: 'root'
 })
@@ -165,18 +207,28 @@ export class SurpriseRtdbService {
   }
 
   async createProject(name: string, age: number, options: { selectedStepIds?: string[]; enrollmentId?: string; ownerEmail?: string; planId?: PlanConfig['id']; contactName?: string; contactPhone?: string; isManual?: boolean } = {}): Promise<SurpriseProject> {
-    const uniqueId = this.generateUniqueId(name);
+    const recipientName = name.trim();
+    if (!recipientName) throw new Error('Enter the name of the person this surprise is for.');
+    const uniqueId = this.generateUniqueId(recipientName);
     const now = Date.now();
     const steps: Record<string, Record<string, unknown>> = {};
 
     const selectedStepIds = options.selectedStepIds?.length ? [...new Set(options.selectedStepIds)] : STEP_REGISTRY.map(step => step.id);
+    if (!selectedStepIds.includes('step1') || selectedStepIds.some(id => !STEP_REGISTRY.some(step => step.id === id))) {
+      throw new Error('Choose valid surprise steps and keep the included passcode vault.');
+    }
+    if (options.planId) {
+      const plan = (await this.getPlans()).find(item => item.id === options.planId);
+      const limit = getPlanStepLimit(plan);
+      if (selectedStepIds.length > limit) throw new Error(`Your plan allows up to ${limit - 1} additional steps plus the included vault.`);
+    }
     for (const def of STEP_REGISTRY) {
-      steps[def.id] = { ...this.getDefaultStepData(def.id, name, age), enabled: selectedStepIds.includes(def.id) };
+      steps[def.id] = { ...this.getDefaultStepData(def.id, recipientName, age), enabled: selectedStepIds.includes(def.id) };
     }
 
     const project: SurpriseProject = {
       uniqueId,
-      name: name.trim(),
+      name: recipientName,
       age: Number(age),
       createdAt: now,
       updatedAt: now,
@@ -198,6 +250,64 @@ export class SurpriseRtdbService {
 
     await set(ref(rtdb, `projects/${uniqueId}`), project);
     return project;
+  }
+
+  async requestRecipientName(uniqueId: string, name: string): Promise<void> {
+    const requestedName = name.trim();
+    if (!requestedName) throw new Error('Enter the new recipient name.');
+    const projectRef = ref(rtdb, 'projects/' + this.cleanId(uniqueId));
+    if (!(await get(projectRef)).exists()) throw new Error('Surprise setup not found.');
+    const result = await runTransaction(projectRef, (project: SurpriseProject | null) => {
+      if (!project) return null;
+      if (project.recipientNameRequest || project.name === requestedName) return;
+      return {
+        ...project,
+        recipientNameRequest: { requestedName, requestedAt: Date.now(), status: 'pending' },
+        updatedAt: Date.now()
+      };
+    }, { applyLocally: false });
+    if (!result.snapshot.exists()) throw new Error('Surprise setup not found.');
+    if (!result.committed) throw new Error('Name change is unavailable. You can only submit one request for a different name.');
+  }
+
+  async changeRecipientName(uniqueId: string, name: string, approveRequest = false): Promise<void> {
+    if (!auth.currentUser) throw new Error('Admin sign-in is required.');
+    const newName = name.trim();
+    if (!approveRequest && !newName) throw new Error('Enter the recipient name.');
+    const projectRef = ref(rtdb, 'projects/' + this.cleanId(uniqueId));
+    if (!(await get(projectRef)).exists()) throw new Error('Surprise setup not found.');
+    const result = await runTransaction(projectRef, (project: SurpriseProject | null) => {
+      if (!project) return null;
+      const request = project.recipientNameRequest;
+      if (approveRequest && request?.status !== 'pending') return;
+      const recipientName = approveRequest ? request!.requestedName : newName;
+      const steps = { ...project.steps };
+      for (const step of STEP_REGISTRY) {
+        const saved = steps[step.id];
+        if (!saved) continue;
+        const previousDefaults = this.getDefaultStepData(step.id, project.name, project.age);
+        const nextDefaults = this.getDefaultStepData(step.id, recipientName, project.age);
+        const updated = { ...saved };
+        for (const key of Object.keys(nextDefaults)) {
+          if (previousDefaults[key] !== nextDefaults[key] && typeof previousDefaults[key] === 'string' && saved[key] === previousDefaults[key]) {
+            updated[key] = nextDefaults[key];
+          }
+        }
+        steps[step.id] = updated;
+      }
+      return {
+        ...project,
+        name: recipientName,
+        steps,
+        updatedAt: Date.now(),
+        ...(approveRequest ? { recipientNameRequest: { ...request, status: 'approved', approvedAt: Date.now() } } : {})
+      };
+    }, { applyLocally: false });
+    if (!result.snapshot.exists()) throw new Error('Surprise setup not found.');
+    if (!result.committed) {
+      if (approveRequest && result.snapshot.val().recipientNameRequest?.status === 'approved') return;
+      throw new Error(approveRequest ? 'No pending name change request was found.' : 'Could not update the recipient name.');
+    }
   }
 
   async getProject(uniqueId: string): Promise<SurpriseProject | null> {
@@ -234,7 +344,7 @@ export class SurpriseRtdbService {
     const plan = (await this.getPlans()).find(item => item.id === planId);
     if (!plan) return Math.max(1, Math.min(STEP_REGISTRY.length, project.selectedStepIds?.length || STEP_REGISTRY.length));
     const paidAddOns = Object.values(enrollment?.stepAddOns || {}).filter(addOn => addOn.status === 'paid').length;
-    return Math.max(1, Math.min(STEP_REGISTRY.length, (Number(plan.maxSteps) || 1) + paidAddOns));
+    return getPlanStepLimit(plan, paidAddOns);
   }
 
   async getStepAddOnGroups(uniqueId: string): Promise<StepAddOnGroup[]> {
@@ -297,20 +407,35 @@ export class SurpriseRtdbService {
     return { id, stepIds: cleanedIds, amount: cleanedIds.length * 50, status: 'pending', requestedAt };
   }
 
-  async approveStepAddOn(enrollmentId: string, requestId: string): Promise<void> {
-    const lead = (await this.getEnrollments()).find(item => item.id === enrollmentId);
-    const group = this.groupStepAddOns(lead?.stepAddOns || {}).find(item => item.id === requestId);
-    if (!lead || !group) throw new Error('Step payment request not found.');
-    if (group.status === 'paid') return;
+  async approveStepAddOn(enrollmentId: string, requestId: string, receivedAmount?: number): Promise<void> {
+    if (receivedAmount !== undefined && !isValidPlanReceivedAmount(receivedAmount)) {
+      throw new Error('Enter a valid amount received, including 0 for complimentary extra steps.');
+    }
     const paidAt = Date.now();
-    for (const stepId of group.stepIds) await update(ref(rtdb, `enrollments/${enrollmentId}/stepAddOns/${stepId}`), { status: 'paid', paidAt });
-    const planAmount = Object.values(lead.stepAddOns || {})
-      .filter(addOn => addOn.status === 'paid' || group.stepIds.includes(addOn.stepId))
-      .reduce((sum, addOn) => sum + (Number(addOn.amount) || 50), 0);
-    await update(ref(rtdb, `enrollments/${enrollmentId}`), {
-      stepAddOnRevenue: planAmount,
-      totalPaidAmount: (Number(lead.price) || 0) + planAmount
+    const lead = await this.updateEnrollmentPayment(enrollmentId, current => {
+      const group = this.groupStepAddOns(current.stepAddOns || {}).find(item => item.id === requestId);
+      if (!group) throw new Error('Step payment request not found.');
+      const stepAddOns = { ...current.stepAddOns };
+      const entries = Object.entries(stepAddOns).filter(([key, addOn]) =>
+        (addOn.requestId || `legacy-${addOn.stepId || key}`) === requestId
+      );
+      if (!entries.length) throw new Error('Step payment request not found.');
+
+      // Store the group amount across its individual steps, rounding in paise.
+      const totalPaise = Math.round((receivedAmount ?? group.receivedAmount ?? group.amount) * 100);
+      const perStep = Math.floor(totalPaise / entries.length);
+      const remainder = totalPaise % entries.length;
+      entries.forEach(([key, addOn], index) => {
+        stepAddOns[key] = {
+          ...addOn,
+          receivedAmount: (perStep + (index < remainder ? 1 : 0)) / 100,
+          status: 'paid',
+          paidAt: addOn.paidAt ?? paidAt
+        };
+      });
+      return { ...current, stepAddOns };
     });
+    const group = this.groupStepAddOns(lead.stepAddOns || {}).find(item => item.id === requestId)!;
     const project = await this.getProjectForEnrollment(lead);
     if (!project) return;
     const selected = project.selectedStepIds?.length
@@ -321,21 +446,19 @@ export class SurpriseRtdbService {
   }
 
   async reopenPaidStepAddOn(enrollmentId: string, requestId: string): Promise<void> {
-    const lead = (await this.getEnrollments()).find(item => item.id === enrollmentId);
-    const group = this.groupStepAddOns(lead?.stepAddOns || {}).find(item => item.id === requestId);
-    if (!lead || !group || group.status !== 'paid') throw new Error('Paid step request not found.');
-
-    for (const stepId of group.stepIds) {
-      await update(ref(rtdb, 'enrollments/' + enrollmentId + '/stepAddOns/' + stepId), { status: 'pending', paidAt: null });
-    }
-    const remainingPaidAmount = Object.values(lead.stepAddOns || {})
-      .filter(addOn => addOn.status === 'paid' && !group.stepIds.includes(addOn.stepId))
-      .reduce((sum, addOn) => sum + (Number(addOn.amount) || 50), 0);
-    await update(ref(rtdb, 'enrollments/' + enrollmentId), {
-      stepAddOnRevenue: remainingPaidAmount,
-      totalPaidAmount: (lead.paymentDone ? Number(lead.price) || 0 : 0) + remainingPaidAmount
+    const lead = await this.updateEnrollmentPayment(enrollmentId, current => {
+      const group = this.groupStepAddOns(current.stepAddOns || {}).find(item => item.id === requestId);
+      if (!group || group.status !== 'paid') throw new Error('Paid step request not found.');
+      const stepAddOns = { ...current.stepAddOns };
+      for (const [key, addOn] of Object.entries(stepAddOns)) {
+        if (group.stepIds.includes(addOn.stepId || key)) {
+          const { paidAt, ...request } = addOn;
+          stepAddOns[key] = { ...request, status: 'pending' };
+        }
+      }
+      return { ...current, stepAddOns };
     });
-
+    const group = this.groupStepAddOns(lead.stepAddOns || {}).find(item => item.id === requestId)!;
     const project = await this.getProjectForEnrollment(lead);
     if (project) {
       const selected = project.selectedStepIds?.length
@@ -369,7 +492,11 @@ export class SurpriseRtdbService {
       const id = request.requestId || `legacy-${request.stepId || key}`;
       const group = groups.get(id) || { id, stepIds: [], amount: 0, status: request.status, requestedAt: request.requestedAt || 0 };
       const stepId = request.stepId || key;
-      if (!group.stepIds.includes(stepId)) { group.stepIds.push(stepId); group.amount += Number(request.amount) || 50; }
+      if (!group.stepIds.includes(stepId)) {
+        group.stepIds.push(stepId);
+        group.amount += Number(request.amount) || 50;
+        group.receivedAmount = Math.round(((group.receivedAmount ?? 0) + getStepAddOnReceivedAmount(request)) * 100) / 100;
+      }
       if (request.status === 'pending') group.status = 'pending';
       group.requestedAt = Math.min(group.requestedAt || request.requestedAt, request.requestedAt || group.requestedAt);
       groups.set(id, group);
@@ -411,7 +538,18 @@ export class SurpriseRtdbService {
     const enrollmentRef = push(ref(rtdb, 'enrollments'));
     if (!enrollmentRef.key) throw new Error('Could not create enrollment record.');
     const paymentDone = lead.paymentDone === true;
-    await set(enrollmentRef, { ...lead, email, phone, paymentDone, paymentApprovedAt: paymentDone ? Date.now() : null, isManual: lead.isManual === true, submittedAt: Date.now() });
+    const record = {
+      ...lead, email, phone, paymentDone,
+      ...(paymentDone ? { receivedAmount: getEnrollmentPlanAmount(lead) } : {}),
+      paymentApprovedAt: paymentDone ? Date.now() : null,
+      isManual: lead.isManual === true,
+      submittedAt: Date.now()
+    };
+    await set(enrollmentRef, {
+      ...record,
+      stepAddOnRevenue: getEnrollmentAddOnRevenue(record),
+      totalPaidAmount: getEnrollmentTotalPaid(record)
+    });
     return enrollmentRef.key;
   }
 
@@ -440,17 +578,19 @@ export class SurpriseRtdbService {
       return DEFAULT_PLANS.map(plan => structuredClone(plan));
     }
     const stored = snap.val() as Record<string, PlanConfig>;
-    return DEFAULT_PLANS.map(fallback => ({
-      ...fallback,
-      ...(stored[fallback.id] || {}),
-      id: fallback.id,
-      fields: stored[fallback.id]?.fields || fallback.fields,
-      ...(fallback.id === 'pro-premium' ? { maxSteps: STEP_REGISTRY.length } : {})
-    }));
+    return DEFAULT_PLANS.map(fallback => {
+      const plan = {
+        ...fallback,
+        ...(stored[fallback.id] || {}),
+        id: fallback.id,
+        fields: stored[fallback.id]?.fields || fallback.fields
+      };
+      return { ...plan, maxSteps: plan.id === 'pro-premium' ? STEP_REGISTRY.length : getPlanStepLimit(plan) - 1 };
+    });
   }
 
   async savePlans(plans: PlanConfig[]): Promise<void> {
-    const data = Object.fromEntries(plans.map(plan => [plan.id, plan.id === 'pro-premium' ? { ...plan, maxSteps: STEP_REGISTRY.length } : plan]));
+    const data = Object.fromEntries(plans.map(plan => [plan.id, { ...plan, maxSteps: plan.id === 'pro-premium' ? STEP_REGISTRY.length : getPlanStepLimit(plan) - 1 }]));
     await set(ref(rtdb, 'plans'), data);
   }
 
@@ -461,10 +601,44 @@ export class SurpriseRtdbService {
     return enrollments.find(lead => lead.email.trim().toLowerCase() === normalized && lead.paymentDone === true) || null;
   }
 
-  async setPaymentStatus(id: string, paymentDone: boolean): Promise<void> {
-    await update(ref(rtdb, `enrollments/${id}`), { paymentDone, paymentApprovedAt: paymentDone ? Date.now() : null });
+  async setPaymentStatus(id: string, paymentDone: boolean, receivedAmount?: number): Promise<EnrollmentLead> {
+    if (receivedAmount !== undefined && !isValidPlanReceivedAmount(receivedAmount)) {
+      throw new Error('Enter a valid amount received, including 0 for complimentary access.');
+    }
+    return this.updateEnrollmentPayment(id, lead => {
+      const { paymentApprovedAt, ...current } = lead;
+      return {
+        ...current,
+        paymentDone,
+        ...(paymentDone ? {
+          receivedAmount: receivedAmount ?? getEnrollmentPlanAmount(lead),
+          paymentApprovedAt: lead.paymentDone ? paymentApprovedAt ?? Date.now() : Date.now()
+        } : {})
+      };
+    });
   }
 
+  private async updateEnrollmentPayment(
+    enrollmentId: string,
+    mutate: (lead: EnrollmentLead) => EnrollmentLead
+  ): Promise<EnrollmentLead> {
+    const enrollmentRef = ref(rtdb, `enrollments/${enrollmentId}`);
+    if (!(await get(enrollmentRef)).exists()) throw new Error('Plan request not found.');
+
+    const result = await runTransaction(enrollmentRef, value => {
+      if (!value) return;
+      const updated = mutate({ ...value, id: enrollmentId });
+      const { id, ...data } = updated;
+      return {
+        ...data,
+        stepAddOnRevenue: getEnrollmentAddOnRevenue(updated),
+        totalPaidAmount: getEnrollmentTotalPaid(updated)
+      };
+    }, { applyLocally: false });
+
+    if (!result.committed) throw new Error('The payment could not be saved.');
+    return { ...result.snapshot.val(), id: enrollmentId };
+  }
   async saveStep(
     uniqueId: string,
     stepId: string,

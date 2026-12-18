@@ -13,7 +13,10 @@ import { SUPABASE_STORAGE_BUCKET, SUPABASE_URL, supabase } from '../core/supabas
  <section class="surprise-loading" *ngIf="!ready && !error">
    <div class="loading-stars" aria-hidden="true"><span>&#10022;</span><span>&#10022;</span><span>&#10022;</span><span>&#10022;</span></div>
    <div class="loading-gift" aria-hidden="true"><span class="loading-gift-bow"></span><span class="loading-gift-lid"></span><span class="loading-gift-body"></span></div>
-   <h1>Loading just for you...</h1>
+   <h1 aria-live="polite">
+     {{ recipientName ? 'Loading just for you,' : 'Loading just for you...' }}
+     <strong class="loading-recipient" *ngIf="recipientName">{{ recipientName }}</strong>
+   </h1>
    <div class="loading-percentage" role="progressbar" aria-label="Loading just for you"
         [attr.aria-valuenow]="loadingProgress" aria-valuemin="0" aria-valuemax="100">
      {{ loadingProgress }}<span>%</span>
@@ -31,7 +34,17 @@ import { SUPABASE_STORAGE_BUCKET, SUPABASE_URL, supabase } from '../core/supabas
    box-sizing: border-box; padding: 24px; overflow: hidden;
    background: radial-gradient(ellipse at 50% 40%,#76516c,#38283f 66%,#231b34); color: #fff1da;
  }
- .surprise-loading h1 { font: 700 clamp(1.9rem, 7vw, 2.7rem)/1.2 'Dancing Script', Georgia, serif; margin: 20px 0 18px; text-shadow: 0 2px 18px #f5c6ac66; }
+ .surprise-loading h1 { max-width:100%; overflow-wrap:anywhere; font: 700 clamp(1.9rem, 7vw, 2.7rem)/1.2 'Dancing Script', Georgia, serif; margin: 20px 0 18px; text-shadow: 0 2px 18px #f5c6ac66; }
+ .loading-recipient {
+   display:block; width:fit-content; max-width:100%; margin:8px auto 0;
+   padding:5px 15px 8px; border:1px solid #ffdb9f88; border-radius:14px;
+   background:linear-gradient(120deg,#fff2c929,#ffdca012); color:#ffe1a1;
+   font:700 clamp(2.2rem,10vw,3.8rem)/1.15 'Dancing Script',Georgia,serif;
+   text-shadow:0 0 20px #ffc96e80; box-shadow:0 0 24px #ffc96e20;
+   overflow-wrap:anywhere; animation:loading-recipient-in .55s ease both;
+ }
+ @keyframes loading-recipient-in { from { opacity:0; transform:translateY(8px) scale(.96); } to { opacity:1; transform:none; } }
+ @media (prefers-reduced-motion: reduce) { .loading-recipient { animation:none; } }
  .loading-gift { width: 90px; height: 100px; position: relative; animation: loading-gift-float 1.7s ease-in-out infinite; }
  .loading-gift-body { position: absolute; inset: 36% 8% 0; border: 1px solid #f3bcaa; border-radius: 0 0 9px 9px; background: linear-gradient(90deg,#bc6486 0 40%,#ffdb9d 40% 60%,#e79a9f 60%); box-shadow: 0 10px 30px #1c142955; }
  .loading-gift-lid { position: absolute; z-index: 1; inset: 28% 0 47%; border-radius: 5px; background: linear-gradient(90deg,#d37b96 0 40%,#ffe0a7 40% 60%,#efb0ae 60%); border: 1px solid #f3c5ab; box-shadow: 0 4px 8px #341d3c44; }
@@ -61,6 +74,8 @@ export class LaunchSurpriseComponent implements OnInit, OnDestroy {
  config = structuredClone(BIRTHDAY_CONFIG);
  enabled: number[] = []; first = STEP_REGISTRY.length + 1; ready = false; error = '';
  loadingProgress = 0;
+ recipientName = '';
+ private recipientVisibleUntil = 0;
  private loadingTarget = 65;
  private loadingTimer: ReturnType<typeof setInterval> | null = null;
  private destroyed = false;
@@ -72,15 +87,18 @@ export class LaunchSurpriseComponent implements OnInit, OnDestroy {
      this.ready = true;
      return;
    }
-   const remaining = this.loadingTarget - this.loadingProgress;
-   if (remaining > 0) this.loadingProgress = Math.min(this.loadingTarget, this.loadingProgress + Math.max(1, Math.ceil(remaining / 4)));
+   const target = this.loadingTarget === 100 && Date.now() < this.recipientVisibleUntil ? 99 : this.loadingTarget;
+   const remaining = target - this.loadingProgress;
+   if (remaining > 0) this.loadingProgress = Math.min(target, this.loadingProgress + Math.max(1, Math.ceil(remaining / 4)));
  }, 45);
  try {
  const id = this.route.snapshot.paramMap.get('uniqueId') || '';
  const project = await this.service.getProject(id);
  if (this.destroyed) return;
  if (!project) throw new Error('Project not found');
- this.config.meta.recipientName = project.name;
+ this.recipientName = project.name.trim();
+ this.recipientVisibleUntil = Date.now() + 1200;
+ this.config.meta.recipientName = this.recipientName;
  STEP_REGISTRY.forEach((step,i) => {
  const data = {...this.service.getDefaultStepData(step.id,project.name,project.age), ...project.steps?.[step.id]};
     if (step.id === 'step5' && (typeof data['songUrl'] !== 'string' || !String(data['songUrl']).trim())) data['songUrl'] = '/hbd.mp3';

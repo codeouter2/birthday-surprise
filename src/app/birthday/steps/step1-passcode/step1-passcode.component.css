@@ -576,3 +576,57 @@
 .invitation-scene.opening .g-card.l { transform: translateX(-110vw); }
 .invitation-scene.opening .g-card.r { transform: translateX(110vw); }
 .invitation-scene.opening .g-card { opacity: 0; visibility: hidden; }
+.g-recipient-plate {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 110%;
+  box-sizing: border-box;
+  padding: 5px 20px;
+  border: 1px solid #e9c77e;
+  outline: 1px solid #b88a45;
+  outline-offset: -4px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff8dc, #f5d697 50%, #fff0c5);
+  color: #603b20;
+  text-shadow: none;
+  box-shadow: 0 5px 18px #152b2466;
+}
+.g-recipient-name {
+  display: block;
+  font: 700 clamp(1.1rem, 4vw, 1.65rem) 'Dancing Script', cursive;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+@media (max-height: 650px) {
+  .g-recipient-plate { padding: 5px 15px; }
+  .g-recipient-name { font-size: clamp(1.1rem, 4vw, 1.5rem); }
+  .g-invitation-flourish { bottom: 3%; }
+}
+.mahal-brand.mahal-recipient {
+  width: fit-content;
+  max-width: 76%;
+  padding: 5px 16px;
+  border: 1px solid #a36b38;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #fff5d5, #f0cc85, #fff0bb);
+  box-shadow: inset 0 0 0 2px #fff0bd, 0 3px 8px #77472544;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: clamp(.6rem, 2vw, .8rem);
+}
+.mahal-brand.mahal-recipient span {
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  font: 700 clamp(1.15rem, 4vw, 1.8rem) 'Dancing Script', cursive;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}

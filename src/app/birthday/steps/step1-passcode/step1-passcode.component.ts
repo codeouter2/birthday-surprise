@@ -23,6 +23,7 @@ type UnlockMode = 'pin' | 'passcode';
 })
 export class Step1PasscodeComponent implements OnInit, AfterViewInit {
   @Input() config: any;
+  @Input() recipientName = '';
   @Output() unlocked = new EventEmitter<void>();
 
   @ViewChildren('pinInput') pinInputs!: QueryList<ElementRef<HTMLInputElement>>;

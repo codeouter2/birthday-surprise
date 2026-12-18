@@ -26,6 +26,7 @@ import { Step1PasscodeComponent } from '../steps/step1-passcode/step1-passcode.c
       <app-step1-passcode
         *ngIf="!isUnlocked && step1Data?.enabled !== false"
         [config]="step1Data"
+        [recipientName]="project.name"
         (unlocked)="onStep1Unlocked()">
       </app-step1-passcode>
 

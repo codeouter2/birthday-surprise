@@ -36,6 +36,7 @@
 <app-step1-passcode
   *ngIf="currentStep === 1"
   [config]="config.step1Passcode"
+  [recipientName]="config.meta.recipientName"
   (unlocked)="onPasscodeUnlocked()">
 </app-step1-passcode>
 

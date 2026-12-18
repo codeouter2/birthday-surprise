@@ -174,7 +174,7 @@
     <p class="cake-stage-hint" *ngIf="stage === 'cake'">Tap the cake to make your wish</p>
     <p class="cake-stage-hint" *ngIf="stage === 'cutting'">Time to cut the cake!</p>
     <button type="button" class="cake-message-box" *ngIf="stage === 'cut'" (click)="showCelebration()">
-      <span aria-hidden="true">&#9993;</span> A birthday message for you
+      <span aria-hidden="true">&#9993;</span> A message for you
     </button>
 
     <div class="card-container cake-card celebration-msg pop-in" *ngIf="stage === 'message'">

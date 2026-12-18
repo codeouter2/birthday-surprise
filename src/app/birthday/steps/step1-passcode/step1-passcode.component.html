@@ -1,7 +1,7 @@
 <div class="screen-overlay vault-screen">
   <!-- Original invitation and curtain entrance -->
   <div class="invitation-scene" [class.opening]="doorOpening" [class.gone]="doorGone"
-       role="button" tabindex="0" aria-label="Open the invitation"
+       role="button" tabindex="0" [attr.aria-label]="recipientName ? 'Open the invitation for ' + recipientName : 'Open the invitation'"
        (click)="openDoor()" (keydown.enter)="openDoor()" (keydown.space)="openDoor(); $event.preventDefault()">
     <div class="g-glow"></div>
     <div class="g-garden" aria-hidden="true"><img src="step4-garden-corner.png" alt=""><img src="step4-garden-corner.png" alt=""></div>
@@ -14,13 +14,13 @@
         <g fill="#b98a3c" stroke="#b98a3c"><path d="M80 82V50" fill="none" stroke-width="1.4"/><use href="#g-lf" transform="translate(80 76) rotate(-50)"/><use href="#g-lf" transform="translate(80 76) rotate(230)"/><use href="#g-lf" transform="translate(80 64) rotate(-55)"/><use href="#g-lf" transform="translate(80 64) rotate(235)"/><use href="#g-lf" transform="translate(80 50) rotate(-90)"/></g>
         <text x="80" y="112" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="600" font-size="14" letter-spacing="3" fill="#663014">TAP TO</text>
         <text x="80" y="140" text-anchor="middle" font-family="'Dancing Script',cursive" font-weight="700" font-size="30" fill="#663014">Open</text>
-        <g fill="#b98a3c" stroke="#b98a3c"><path d="M60 170H100" stroke-width="1.2"/><use href="#g-lf" transform="translate(80 170) rotate(-30) scale(.8)"/><use href="#g-lf" transform="translate(80 170) rotate(210) scale(.8)"/></g></svg></div>
+        <g fill="#b98a3c" stroke="#b98a3c"><path d="M60 170H100" stroke-width="1.2"/><use href="#g-lf" transform="translate(80 170) rotate(-30) scale(.8)"/><use href="#g-lf" transform="translate(80 170) rotate(210) scale(.8)"/></g></svg><div class="g-recipient-plate" *ngIf="recipientName"><span class="g-recipient-name">{{ recipientName }}</span></div></div>
   </div>
   <!-- Mahal entrance, automatically revealing the vault -->
   <div class="door-scene" *ngIf="doorGone && !doorEntered" aria-hidden="true"
 >
     <div class="mahal">
-      <div class="mahal-brand"><span>Q</span> quicks-surprise</div>
+      <div class="mahal-brand mahal-recipient">For You<span *ngIf="recipientName">{{ recipientName }}</span></div>
       <div class="mahal-crown"></div>
       <div class="mahal-tower left" aria-hidden="true"></div><div class="mahal-tower right" aria-hidden="true"></div>
       <div class="mahal-arch">
