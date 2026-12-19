@@ -9,6 +9,7 @@ import {
   StepAddOnGroup,
   SurpriseRtdbService
 } from '../../services/birthday-project.service';
+import { FormsAccessService } from '../forms.guard';
 import { HeartQrShareComponent } from '../../components/heart-qr-share/heart-qr-share.component';
 import {
   SUPABASE_ALLOWED_FILE_TYPES,
@@ -1673,7 +1674,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
       const extras = photos.slice(3).filter(photo => !isMissingStoredPhoto(photo));
       this.formState['galleryPhotos'] = this.ensureGalleryPhotoMinimum([...required, ...extras]);
 
-      const songFolder = `projects/${this.uniqueId.replace(/[^a-zA-Z0-9_-]/g, '_')}/step10/gallerySongUrl`;
+      const songFolder = `projects/${(this.project?.storageProjectId || this.uniqueId).replace(/[^a-zA-Z0-9_-]/g, '_')}/step10/gallerySongUrl`;
       const songPath = this.getSupabaseObjectPath(this.formState['gallerySongUrl']);
       if (songPath?.startsWith(`${songFolder}/`)) {
         const { data: songs, error: songError } = await supabase.storage.from(SUPABASE_STORAGE_BUCKET).list(songFolder, { limit: 100, offset: 0 });
@@ -1694,7 +1695,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   private momentStorageFolder(): string {
-    const projectId = this.uniqueId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const projectId = (this.project?.storageProjectId || this.uniqueId).replace(/[^a-zA-Z0-9_-]/g, '_');
     return `projects/${projectId}/${this.photoProjectStepId}/photos`;
   }
 
@@ -1966,7 +1967,7 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
     const stepId = this.currentStep.id;
     const uploadForm = this.formState;
     try {
-      const safeProjectId = projectId.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeProjectId = (this.project?.storageProjectId || projectId).replace(/[^a-zA-Z0-9_-]/g, '_');
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const objectFolder = `projects/${safeProjectId}/${stepId}/${key}`;
       const objectName = `${crypto.randomUUID()}_${safeName}`;
@@ -2099,7 +2100,8 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private rtdbService: SurpriseRtdbService
+    private rtdbService: SurpriseRtdbService,
+    private formsAccess: FormsAccessService
   ) {}
 
   get currentStep(): StepDefinition {
@@ -2113,7 +2115,13 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     this.route.paramMap.subscribe(async (params) => {
       this.uniqueId = params.get('uniqueId') || 'default_surprise';
+      this.stopWatchingProject?.();
       this.project = await this.rtdbService.getProject(this.uniqueId);
+      if (!this.project) {
+        this.formsAccess.clear();
+        await this.router.navigateByUrl('/start-surprise', { replaceUrl: true });
+        return;
+      }
       this.steps = STEP_REGISTRY;
       this.selectedStepIds = this.project?.selectedStepIds?.length
         ? [...this.project.selectedStepIds]
@@ -2122,9 +2130,15 @@ export class FormsWorkspaceComponent implements OnInit, OnDestroy {
       this.stepLimit = this.project ? await this.rtdbService.getProjectStepLimit(this.project) : STEP_REGISTRY.length;
       this.stepAddOnGroups = await this.rtdbService.getStepAddOnGroups(this.uniqueId);
       this.stepAddOnRequest = this.stepAddOnGroups.find(group => group.status === 'pending') || null;
-      this.stopWatchingProject?.();
-      this.stopWatchingProject = this.rtdbService.watchProject(this.uniqueId, async updatedProject => {
+      this.stopWatchingProject = this.rtdbService.watchProject(this.project.storageProjectId || this.uniqueId, async updatedProject => {
         if (!updatedProject) return;
+        if (updatedProject.uniqueId !== this.uniqueId) {
+          const oldId = this.uniqueId;
+          this.stopWatchingProject?.();
+          if (this.formsAccess.allows(oldId)) this.formsAccess.grant(updatedProject.uniqueId);
+          await this.router.navigate(['/forms', updatedProject.uniqueId], { replaceUrl: true });
+          return;
+        }
         const previouslySelected = new Set(this.selectedStepIds);
         const pendingRequest = this.stepAddOnRequest;
         this.project = updatedProject;

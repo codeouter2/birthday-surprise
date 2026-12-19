@@ -62,12 +62,21 @@ import { DEFAULT_PLANS, EnrollmentLead, PaymentSettings, PlanConfig, StepAddOnGr
           <label class="request-filter"><select [(ngModel)]="projectTypeFilter" (ngModelChange)="onSearchChange()" aria-label="Filter projects by request type"><option value="all">All requests</option><option value="website">Website requests</option><option value="manual">Manual requests</option></select></label>
           </div>
         </div>
+        <p class="project-status-message" [class.status-error]="projectStatusError" *ngIf="projectStatusMessage" role="status">{{ projectStatusMessage }}</p>
         <div class="project-list" aria-label="Surprise projects">
-        <article class="project-card" *ngFor="let project of pagedProjects; let i = index" [style.animationDelay.ms]="i * 45">
+        <article class="project-card" [class.project-inactive]="project.active === false" *ngFor="let project of pagedProjects; let i = index" [style.animationDelay.ms]="i * 45">
           <div class="project-avatar">{{ project.name.slice(0, 1).toUpperCase() }}</div>
           <div class="project-info">
             <h2>{{ project.name }}</h2>
+            <div class="project-management">
+              <button type="button" class="project-status-switch" [class.is-inactive]="project.active === false"
+                role="switch" [attr.aria-checked]="project.active !== false" [attr.aria-label]="'Surprise link status for ' + project.name"
+                [disabled]="savingProjectStatus.has(project.uniqueId)" (click)="toggleProjectStatus(project)">
+                <span class="project-switch-track" aria-hidden="true"><span></span></span>
+                <span>{{ savingProjectStatus.has(project.uniqueId) ? 'Saving...' : project.active === false ? 'Inactive' : 'Active' }}</span>
+              </button>
             <button type="button" class="name-edit-button edit-name-link" (click)="editRecipientName(project)"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit name</button>
+            </div>
             <div class="name-edit-panel" *ngIf="editingRecipientId === project.uniqueId">
               <input [(ngModel)]="recipientNameDraft" aria-label="New recipient name" placeholder="New recipient name" />
               <button type="button" class="name-edit-button" [disabled]="savingRecipientName || !recipientNameDraft.trim()" (click)="saveRecipientName(project)">Save name</button>
@@ -80,7 +89,8 @@ import { DEFAULT_PLANS, EnrollmentLead, PaymentSettings, PlanConfig, StepAddOnGr
           </div>
           <div class="actions">
             <a [routerLink]="['/forms', project.uniqueId]">Configure steps</a>
-            <a class="launch" [routerLink]="['/launch', project.uniqueId]" target="_blank" rel="noopener noreferrer">Open launch ↗</a>
+            <a *ngIf="project.active !== false" class="launch" [routerLink]="['/launch', project.uniqueId]" target="_blank" rel="noopener noreferrer">Open launch ↗</a>
+            <span class="launch-disabled" *ngIf="project.active === false"><i class="fa-solid fa-lock" aria-hidden="true"></i> Launch disabled</span>
           </div>
         </article>
         <div class="empty" *ngIf="!loading && filteredProjects.length === 0">{{ searchTerm || projectTypeFilter !== 'all' ? 'No surprises match these filters.' : 'No surprise projects found.' }}</div>
@@ -425,6 +435,18 @@ import { DEFAULT_PLANS, EnrollmentLead, PaymentSettings, PlanConfig, StepAddOnGr
     .addon-payment-editor .payment-amount-save { min-height:40px; }
     .addon-payment-message { margin:14px 0 0; line-height:1.5; }
     .addon-actions button:disabled { opacity:.55; cursor:default; }
+    .project-management { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:7px; }
+    .project-status-switch { display:inline-flex; align-items:center; gap:7px; min-height:30px; padding:4px 9px; border:1px solid #c3e4d0; border-radius:8px; background:#edf8f1; color:#286749; font:inherit; font-size:.75rem; font-weight:750; cursor:pointer; }
+    .project-status-switch.is-inactive { border-color:#ead0d5; background:#fff0f2; color:#9d3949; }
+    .project-switch-track { display:block; position:relative; flex:none; width:31px; height:18px; border-radius:999px; background:#3d9764; transition:background .18s ease; }
+    .project-switch-track span { position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:50%; background:white; transform:translateX(13px); transition:transform .2s ease; box-shadow:0 1px 3px #0002; }
+    .is-inactive .project-switch-track { background:#bb6b76; }
+    .is-inactive .project-switch-track span { transform:translateX(0); }
+    .project-status-switch:disabled { opacity:.6; cursor:wait; }
+    .dashboard .project-card.project-inactive { border-color:#eacfd7; background:#fffafb; }
+    .launch-disabled { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:8px 11px; border:1px solid #eadce3; border-radius:10px; background:#f3edf1; color:#8b6c7d; font-size:.78rem; font-weight:700; }
+    .project-status-message { margin:12px 0; padding:12px 14px; border-radius:10px; border:1px solid #c8e5d3; background:#edf8f1; color:#286749; font-size:.82rem; }
+    .project-status-message.status-error { border-color:#eed0d9; background:#fff1f4; color:#a1284c; }
     .payment-settings-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:12px; }
     .payment-settings-form label { display:grid; gap:6px; font-size:.78rem; font-weight:700; color:#766a78; }
     .payment-settings-form input { min-width:0; width:100%; min-height:44px; padding:10px; border:1px solid #e0d6df; border-radius:10px; background:#fff; color:#312633; font:inherit; font-size:16px; }
@@ -551,6 +573,30 @@ import { DEFAULT_PLANS, EnrollmentLead, PaymentSettings, PlanConfig, StepAddOnGr
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   readonly maxAvailableSteps = STEP_REGISTRY.length;
   projects: SurpriseProject[] = [];
+  savingProjectStatus = new Set<string>();
+  projectStatusMessage = '';
+  projectStatusError = false;
+
+  async toggleProjectStatus(project: SurpriseProject): Promise<void> {
+    const id = project.uniqueId;
+    if (this.savingProjectStatus.has(id)) return;
+    const active = project.active === false;
+    this.savingProjectStatus.add(id);
+    this.projectStatusMessage = '';
+    this.projectStatusError = false;
+    try {
+      await this.projectsService.setProjectActive(id, active);
+      this.projects = await this.projectsService.getProjects();
+      this.projectStatusMessage = active
+        ? 'Surprise link is active again for ' + project.name + '.'
+        : 'Surprise link is disabled for ' + project.name + '.';
+    } catch (error) {
+      this.projectStatusError = true;
+      this.projectStatusMessage = error instanceof Error ? error.message : 'Could not update surprise status.';
+    } finally {
+      this.savingProjectStatus.delete(id);
+    }
+  }
   paymentSettings: PaymentSettings = { upiId: '', payeeName: '' };
   savingPaymentSettings = false;
   paymentSettingsMessage = '';
@@ -620,7 +666,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       await this.projectsService.changeRecipientName(project.uniqueId, this.recipientNameDraft, approve);
       this.projects = await this.projectsService.getProjects();
       this.editingRecipientId = null;
-      this.recipientNameMessage = 'Recipient name updated successfully.';
+      this.recipientNameMessage = 'Recipient name and surprise link updated successfully.';
     } catch (error) {
       this.recipientNameMessage = error instanceof Error ? error.message : 'Could not update recipient name.';
     } finally {

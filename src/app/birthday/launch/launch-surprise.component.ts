@@ -24,8 +24,13 @@ import { SUPABASE_STORAGE_BUCKET, SUPABASE_URL, supabase } from '../core/supabas
    <div class="loading-track" aria-hidden="true"><span [style.width.%]="loadingProgress"></span></div>
    <div class="loading-brand"><img src="/quicks-surprise-icon.svg" alt=""> quicks-surprise</div>
  </section>
- <p class="surprise-loading-error" *ngIf="error">{{error}}</p>
- <app-birthday *ngIf="ready" [config]="config" [currentStep]="first" [enabledSteps]="enabled"></app-birthday>
+  <section class="surprise-unavailable" *ngIf="error" role="status">
+   <div class="unavailable-icon" aria-hidden="true"><i class="fa-solid fa-lock"></i></div>
+   <h1>Surprise unavailable</h1>
+   <p>{{ error }}</p>
+   <div class="unavailable-brand"><img src="/quicks-surprise-icon.svg" alt=""> quicks-surprise</div>
+ </section>
+ <app-birthday *ngIf="ready && !error" [config]="config" [currentStep]="first" [enabledSteps]="enabled"></app-birthday>
  `,
  styles: [`
  .surprise-loading {
@@ -64,7 +69,16 @@ import { SUPABASE_STORAGE_BUCKET, SUPABASE_URL, supabase } from '../core/supabas
  .loading-stars span:nth-child(2) { top: 30%; right: 20%; animation-delay: -.7s; }
  .loading-stars span:nth-child(3) { bottom: 24%; left: 28%; animation-delay: -1.1s; }
  .loading-stars span:nth-child(4) { bottom: 31%; right: 13%; animation-delay: -.4s; }
- .surprise-loading-error { text-align: center; padding: 30px; color: #793a50; }
+ .surprise-unavailable {
+   min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center;
+   padding:24px; text-align:center; box-sizing:border-box; background:radial-gradient(ellipse at 50% 40%,#76516c,#38283f 68%,#231b34);
+   color:#fff1da;
+ }
+ .unavailable-icon { display:grid; place-items:center; width:74px; height:74px; border:1px solid #ffdc9f77; border-radius:22px; background:#fff5dc14; color:#ffdfaa; font-size:1.7rem; box-shadow:0 10px 30px #231b3455; }
+ .surprise-unavailable h1 { margin:19px 0 9px; font:700 clamp(1.8rem,7vw,2.7rem)/1.2 'Dancing Script',Georgia,serif; }
+ .surprise-unavailable p { max-width:440px; margin:0; color:#f2d7cc; line-height:1.65; font:.9rem/1.65 'Poppins',sans-serif; overflow-wrap:anywhere; }
+ .unavailable-brand { display:flex; align-items:center; gap:7px; margin-top:32px; font:600 .8rem 'Poppins',sans-serif; color:#f5dac4; }
+ .unavailable-brand img { width:22px; height:22px; }
  @keyframes loading-gift-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
  @keyframes loading-star-glow { from { opacity: .25; scale: .7; } to { opacity: 1; scale: 1.15; } }
  @media (prefers-reduced-motion: reduce) { .loading-gift, .loading-stars span { animation: none; } .loading-track > span { transition: none; } }
@@ -79,6 +93,7 @@ export class LaunchSurpriseComponent implements OnInit, OnDestroy {
  private loadingTarget = 65;
  private loadingTimer: ReturnType<typeof setInterval> | null = null;
  private destroyed = false;
+ private stopWatchingProject?: () => void;
  constructor(private route: ActivatedRoute, private service: SurpriseRtdbService) {}
  async ngOnInit(): Promise<void> {
  this.loadingTimer = setInterval(() => {
@@ -95,7 +110,19 @@ export class LaunchSurpriseComponent implements OnInit, OnDestroy {
  const id = this.route.snapshot.paramMap.get('uniqueId') || '';
  const project = await this.service.getProject(id);
  if (this.destroyed) return;
- if (!project) throw new Error('Project not found');
+ if (!project) throw new Error('This surprise link is no longer available.');
+ if (project.active === false) {
+   this.blockLaunch('This surprise link has been temporarily disabled.');
+   return;
+ }
+ this.stopWatchingProject = this.service.watchProject(project.storageProjectId || project.uniqueId, updatedProject => {
+   if (this.destroyed) return;
+   if (!updatedProject || updatedProject.uniqueId !== project.uniqueId) {
+     this.blockLaunch('This surprise link is no longer available.');
+   } else if (updatedProject.active === false) {
+     this.blockLaunch('This surprise link has been temporarily disabled.');
+   }
+ });
  this.recipientName = project.name.trim();
  this.recipientVisibleUntil = Date.now() + 1200;
  this.config.meta.recipientName = this.recipientName;
@@ -114,8 +141,8 @@ export class LaunchSurpriseComponent implements OnInit, OnDestroy {
  if (data['enabled'] !== false) this.enabled.push(i+1);
  });
  this.loadingTarget = 90;
- await this.reconcileGalleryPhotos(id);
- if (this.destroyed) return;
+ await this.reconcileGalleryPhotos(project.storageProjectId || project.uniqueId);
+ if (this.destroyed || this.error) return;
  const requested = STEP_REGISTRY.findIndex(s => s.id === this.route.snapshot.queryParamMap.get('step')) + 1;
  if (requested > 0) { this.first = requested; this.enabled = [requested]; this.config.step8Proposal.enabled = true; }
  else this.first = this.enabled[0] ?? (STEP_REGISTRY.length + 1);
@@ -128,7 +155,14 @@ export class LaunchSurpriseComponent implements OnInit, OnDestroy {
 
  ngOnDestroy(): void {
   this.destroyed = true;
+  this.stopWatchingProject?.();
   this.stopLoadingTimer();
+ }
+
+ private blockLaunch(message: string): void {
+  this.stopLoadingTimer();
+  this.ready = false;
+  this.error = message;
  }
 
  private stopLoadingTimer(): void {

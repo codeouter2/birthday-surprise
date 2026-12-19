@@ -1,7 +1,7 @@
 import { BIRTHDAY_CONFIG } from '../config';
 export const STEP_CONFIG_KEYS = ['step1Passcode', 'step2Greeting', 'step3Balloons', 'step4Bouquet', 'step5Cake', 'step6Moments', 'step7Letter', 'step8Proposal', 'step9Coupons', 'step10Gallery', 'step11Scratch', 'step12Puzzle'] as const;
 import { Injectable } from '@angular/core';
-import { ref, set, get, update, push, onValue, remove, runTransaction } from 'firebase/database';
+import { ref, set, get, push, onValue, remove, runTransaction } from 'firebase/database';
 import { rtdb, auth, storage } from '../core/firebase.client';
 import { ref as storageRef, getBlob } from 'firebase/storage';
 import { supabase, SUPABASE_STORAGE_BUCKET } from '../core/supabase.client';
@@ -55,6 +55,8 @@ export interface GenericStepPayload {
 
 export interface SurpriseProject {
   uniqueId: string;
+  storageProjectId?: string;
+  active?: boolean;
   readonly name: string;
   recipientNameRequest?: {
     requestedName: string;
@@ -246,6 +248,7 @@ export class SurpriseRtdbService {
     const project: SurpriseProject = {
       uniqueId,
       name: recipientName,
+      active: true,
       age: Number(age),
       createdAt: now,
       updatedAt: now,
@@ -272,10 +275,13 @@ export class SurpriseRtdbService {
   async requestRecipientName(uniqueId: string, name: string): Promise<void> {
     const requestedName = name.trim();
     if (!requestedName) throw new Error('Enter the new recipient name.');
-    const projectRef = ref(rtdb, 'projects/' + this.cleanId(uniqueId));
+    const record = await this.getProjectRecord(uniqueId);
+    if (!record) throw new Error('Surprise setup not found.');
+    const projectRef = ref(rtdb, 'projects/' + record.key);
     if (!(await get(projectRef)).exists()) throw new Error('Surprise setup not found.');
     const result = await runTransaction(projectRef, (project: SurpriseProject | null) => {
       if (!project) return null;
+      if (project.uniqueId !== record.project.uniqueId) return;
       if (project.recipientNameRequest || project.name === requestedName) return;
       return {
         ...project,
@@ -291,10 +297,13 @@ export class SurpriseRtdbService {
     if (!auth.currentUser) throw new Error('Admin sign-in is required.');
     const newName = name.trim();
     if (!approveRequest && !newName) throw new Error('Enter the recipient name.');
-    const projectRef = ref(rtdb, 'projects/' + this.cleanId(uniqueId));
+    const record = await this.getProjectRecord(uniqueId);
+    if (!record) throw new Error('Surprise setup not found.');
+    const projectRef = ref(rtdb, 'projects/' + record.key);
     if (!(await get(projectRef)).exists()) throw new Error('Surprise setup not found.');
     const result = await runTransaction(projectRef, (project: SurpriseProject | null) => {
       if (!project) return null;
+      if (project.uniqueId !== record.project.uniqueId) return;
       const request = project.recipientNameRequest;
       if (approveRequest && request?.status !== 'pending') return;
       const recipientName = approveRequest ? request!.requestedName : newName;
@@ -315,6 +324,8 @@ export class SurpriseRtdbService {
       return {
         ...project,
         name: recipientName,
+        uniqueId: recipientName === project.name ? project.uniqueId : this.generateUniqueId(recipientName),
+        storageProjectId: record.key,
         steps,
         updatedAt: Date.now(),
         ...(approveRequest ? { recipientNameRequest: { ...request, status: 'approved', approvedAt: Date.now() } } : {})
@@ -327,15 +338,38 @@ export class SurpriseRtdbService {
     }
   }
 
-  async getProject(uniqueId: string): Promise<SurpriseProject | null> {
-    const id = this.cleanId(uniqueId);
-    const snap = await get(ref(rtdb, `projects/${id}`));
-    return snap.exists() ? (snap.val() as SurpriseProject) : null;
+  async setProjectActive(uniqueId: string, active: boolean): Promise<void> {
+    if (!auth.currentUser) throw new Error('Admin sign-in is required.');
+    const record = await this.getProjectRecord(uniqueId);
+    if (!record) throw new Error('Surprise setup not found.');
+    const result = await runTransaction(ref(rtdb, 'projects/' + record.key), (project: SurpriseProject | null) => {
+      if (!project) return null;
+      if (project.uniqueId !== record.project.uniqueId) return;
+      return { ...project, active, updatedAt: Date.now() };
+    }, { applyLocally: false });
+    if (!result.committed || !result.snapshot.exists()) throw new Error('Could not update surprise status. Reopen the project and try again.');
   }
 
-  watchProject(uniqueId: string, onChange: (project: SurpriseProject | null) => void): () => void {
-    return onValue(ref(rtdb, `projects/${this.cleanId(uniqueId)}`), snapshot => {
-      onChange(snapshot.exists() ? snapshot.val() as SurpriseProject : null);
+  private async getProjectRecord(uniqueId: string): Promise<{ key: string; project: SurpriseProject } | null> {
+    const id = this.cleanId(uniqueId);
+    const direct = await get(ref(rtdb, 'projects/' + id));
+    if (direct.exists()) {
+      const project = direct.val() as SurpriseProject;
+      if (project.uniqueId === id) return { key: id, project: { ...project, storageProjectId: id } };
+    }
+    const project = (await this.getProjects()).find(item => item.uniqueId === id);
+    if (!project?.storageProjectId) return null;
+    return { key: project.storageProjectId, project };
+  }
+
+  async getProject(uniqueId: string): Promise<SurpriseProject | null> {
+    return (await this.getProjectRecord(uniqueId))?.project ?? null;
+  }
+
+  watchProject(storageProjectId: string, onChange: (project: SurpriseProject | null) => void): () => void {
+    const key = this.cleanId(storageProjectId);
+    return onValue(ref(rtdb, 'projects/' + key), snapshot => {
+      onChange(snapshot.exists() ? { ...snapshot.val(), storageProjectId: key } as SurpriseProject : null);
     });
   }
 
@@ -343,7 +377,9 @@ export class SurpriseRtdbService {
     const snap = await get(ref(rtdb, 'projects'));
     if (!snap.exists()) return [];
     const projects = snap.val() as Record<string, SurpriseProject>;
-    return Object.values(projects).sort((a, b) => b.createdAt - a.createdAt);
+    return Object.entries(projects)
+      .map(([key, project]) => ({ ...project, storageProjectId: key }))
+      .sort((a, b) => b.createdAt - a.createdAt);
   }
 
   async getProjectForEnrollment(enrollment: EnrollmentLead): Promise<SurpriseProject | null> {
@@ -522,17 +558,23 @@ export class SurpriseRtdbService {
   }
 
   async saveProjectSteps(uniqueId: string, stepIds: string[]): Promise<void> {
-    const id = this.cleanId(uniqueId);
-    const project = await this.getProject(id);
-    if (!project) throw new Error('Project not found.');
+    const record = await this.getProjectRecord(uniqueId);
+    if (!record) throw new Error('Project not found.');
     const selected = [...new Set(stepIds)];
     if (!selected.includes('step1')) throw new Error('Step 1 must stay included.');
     if (selected.some(stepId => !STEP_REGISTRY.some(step => step.id === stepId))) throw new Error('Invalid step selection.');
-    const limit = await this.getProjectStepLimit(project);
-    if (selected.length > limit) throw new Error(`Your plan allows up to ${limit} steps.`);
-    const updates: Record<string, unknown> = { selectedStepIds: selected, updatedAt: Date.now() };
-    for (const step of STEP_REGISTRY) updates[`steps/${step.id}/enabled`] = selected.includes(step.id);
-    await update(ref(rtdb, `projects/${id}`), updates);
+    const limit = await this.getProjectStepLimit(record.project);
+    if (selected.length > limit) throw new Error('Your plan allows up to ' + limit + ' steps.');
+    const result = await runTransaction(ref(rtdb, 'projects/' + record.key), (project: SurpriseProject | null) => {
+      if (!project) return null;
+      if (project.uniqueId !== record.project.uniqueId) return;
+      const steps = { ...project.steps };
+      for (const step of STEP_REGISTRY) {
+        steps[step.id] = { ...steps[step.id], enabled: selected.includes(step.id) };
+      }
+      return { ...project, selectedStepIds: selected, steps, updatedAt: Date.now() };
+    }, { applyLocally: false });
+    if (!result.committed || !result.snapshot.exists()) throw new Error('Project changed. Reopen your surprise setup.');
   }
 
   async getPaymentSettings(): Promise<PaymentSettings> {
@@ -763,12 +805,19 @@ export class SurpriseRtdbService {
     stepId: string,
     payload: Record<string, unknown>
   ): Promise<void> {
-    const id = this.cleanId(uniqueId);
-    const now = Date.now();
     if (!STEP_REGISTRY.some(step => step.id === stepId)) throw new Error('Unknown step');
-    if (!(await this.getProject(id))) throw new Error('Project not found');
-    await update(ref(rtdb, `projects/${id}`), {
-      [`steps/${stepId}`]: { ...payload, updatedAt: now }, updatedAt: now
-    });
+    const record = await this.getProjectRecord(uniqueId);
+    if (!record) throw new Error('Project not found');
+    const result = await runTransaction(ref(rtdb, 'projects/' + record.key), (project: SurpriseProject | null) => {
+      if (!project) return null;
+      if (project.uniqueId !== record.project.uniqueId) return;
+      const now = Date.now();
+      return {
+        ...project,
+        steps: { ...project.steps, [stepId]: { ...payload, updatedAt: now } },
+        updatedAt: now
+      };
+    }, { applyLocally: false });
+    if (!result.committed || !result.snapshot.exists()) throw new Error('Project changed. Reopen your surprise setup.');
   }
 }
